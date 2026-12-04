@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS2 5v5 Ligi — Oynanış Tierlist, Elo &amp; Takım Kurucu</title>
+  <title>CS2 5v5 Ligi — Oynanış Tierlist, Elo & Takım Kurucu</title>
   <style>
     :root {
       --bg: #12151a;
@@ -348,7 +348,7 @@
     }
 
     .tier-label-col {
-      width: 78px;
+      width: 68px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -570,11 +570,7 @@
         <button class="tab-btn" data-tab="import">Maç Ekle (Scope.gg)</button>
         <button class="tab-btn" data-tab="settings">Ayarlar</button>
       </nav>
-      <div class="flex-row" style="gap:8px;">
-        <span id="admin-badge" class="brand-tag mono hidden" style="background-color:#b91c1c; color:#ffffff;">ADMIN</span>
-        <button id="btn-header-export" class="btn btn-sm btn-primary hidden">data.json İndir</button>
-        <div class="header-meta mono" id="header-meta">0 Maç | 0 Oyuncu</div>
-      </div>
+      <div class="header-meta mono" id="header-meta">0 Maç | 0 Oyuncu</div>
     </div>
   </header>
 
@@ -589,7 +585,7 @@
       <div class="panel">
         <div class="panel-header">
           <span>Oynanış Bazlı Tier List (Elo'dan Bağımsız Performans Skoru 0–100)</span>
-          <span id="tierlist-hint" class="mono" style="font-weight:400;">Detay &amp; yorum düzenleme için oyuncuya tıkla</span>
+          <span class="mono" style="font-weight:400;">Detay &amp; yorum düzenleme için oyuncuya tıkla</span>
         </div>
         <div id="tierlist-container"></div>
       </div>
@@ -726,10 +722,10 @@
     <!-- TAB 5: MAÇ EKLE (SCOPE.GG JSON) & MAÇ GEÇMİŞİ                       -->
     <!-- =================================================================== -->
     <section id="tab-import" class="hidden">
-      <div class="panel" id="scope-importer-panel">
+      <div class="panel">
         <div class="panel-header">
           <span>Scope.gg Maç İçe Aktarıcı</span>
-          <span class="mono" style="font-weight:400; color:var(--amber);">Kronolojik sırayla ekleyin (Maç 1 -&gt; Maç N)</span>
+          <span class="mono" style="font-weight:400; color:var(--amber);">Kronolojik sırayla ekleyin (Maç 1 -> Maç N)</span>
         </div>
         <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
           <div class="flex-between">
@@ -837,15 +833,14 @@
           <div class="panel-header">Yedekleme &amp; Sıfırlama</div>
           <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
             <div class="c-muted" style="font-size:12px;">
-              Tüm maçlar, oyuncu profilleri, lakaplar, roast yorumları ve ayarlar tarayıcının <code>localStorage</code> hafızasında tutulur. GitHub Pages'te yayınlamak için <code>data.json</code> indirip repoya yükleyin.
+              Tüm maçlar, oyuncu profilleri, lakaplar, roast yorumları ve ayarlar tarayıcının <code>localStorage</code> hafızasında tutulur.
             </div>
             <div class="flex-row">
-              <button class="btn btn-primary" id="btn-export-backup">data.json İndir</button>
+              <button class="btn" id="btn-export-backup">JSON Yedek İndir</button>
               <label class="btn" style="cursor:pointer;">
                 JSON Yedek Yükle
                 <input type="file" id="input-import-backup" accept=".json" class="hidden" />
               </label>
-              <button class="btn" id="btn-pull-live-json">Canlı data.json'ı Çek</button>
             </div>
             <div style="border-top:1px solid var(--border); padding-top:10px;">
               <button class="btn btn-danger" id="btn-wipe-all">Tüm Veriyi Sıfırla</button>
@@ -866,26 +861,10 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS, ENVIRONMENT DETECTION & CLEAN SLATE STATE
+    // 1. CONSTANTS, DEFAULTS & CLEAN SLATE STATE
     // =========================================================================
     const STORAGE_KEY = "cs2_5v5_lig_v2";
     const CS2_MAPS = ["Mirage", "Inferno", "Dust2", "Anubis", "Ancient", "Nuke", "Overpass", "Train"];
-
-    // Safe environment & admin detection so sandboxed previews / local files never break
-    const urlParams = new URLSearchParams(window.location.search || "");
-    const pageProto = window.location.protocol || "";
-    const pageHost = window.location.hostname || "";
-    const isPreviewOrLocal =
-      pageProto === "file:" ||
-      pageProto === "about:" ||
-      pageProto === "blob:" ||
-      pageProto === "data:" ||
-      pageHost === "localhost" ||
-      pageHost === "127.0.0.1" ||
-      pageHost === "" ||
-      pageHost.includes("usercontent") ||
-      pageHost.includes("webcontainer");
-    const isAdmin = urlParams.has("admin") || isPreviewOrLocal;
 
     const DEFAULT_SETTINGS = {
       kFactor: 28,
@@ -893,20 +872,21 @@
       tiers: { S: 80, A: 68, B: 56, C: 44, D: 32 }
     };
 
+    // Known Steam PlayerID -> default profile name hints (user can override per match)
     const DEFAULT_ID_ALIASES = {
       "837825169": "enma",     // Wiseman -> enma
       "1578319055": "enma"     // enma main (can be toggled to Baran per match)
     };
 
     let state = {
-      matches: [],
-      playerMeta: {},
+      matches: [],          // Clean slate: 0 matches
+      playerMeta: {},       // { [profileName]: { title: "", roast: "", avatar: "" } }
       idAliasMap: Object.assign({}, DEFAULT_ID_ALIASES),
       settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
     };
 
     let computed = {
-      players: {},
+      players: {},          // Map of profileName -> full computed stats
       listByGameplay: [],
       listByElo: [],
       enrichedMatches: [],
@@ -920,32 +900,29 @@
       eloSortDir: "desc",
       profileSort: "gameplay",
       selectedProfile: null,
-      profileChartMode: "elo",
+      profileChartMode: "elo", // "elo" | "rating"
       mmSelected: new Set(),
-      mmMode: "elo",
-      mmRules: [],
+      mmMode: "elo",           // "elo" | "gameplay"
+      mmRules: [],             // { type: "split"|"together", p1, p2 }
       bannedMaps: new Set(),
-      pendingMatch: null,
+      pendingMatch: null,      // Parsed Scope.gg match awaiting save
       expandedMatchId: null,
       confirmDeleteId: null
     };
 
     // =========================================================================
-    // 2. PERSISTENCE, DATA.JSON & HELPERS
+    // 2. PERSISTENCE & HELPERS
     // =========================================================================
-    function applyImportedState(parsed) {
-      state.matches = Array.isArray(parsed.matches) ? parsed.matches : [];
-      state.playerMeta = parsed.playerMeta || {};
-      state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
-      state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
-      state.settings.tiers = Object.assign({}, DEFAULT_SETTINGS.tiers, (parsed.settings && parsed.settings.tiers) || {});
-    }
-
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          applyImportedState(JSON.parse(raw));
+          const parsed = JSON.parse(raw);
+          state.matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+          state.playerMeta = parsed.playerMeta || {};
+          state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
+          state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+          state.settings.tiers = Object.assign({}, DEFAULT_SETTINGS.tiers, (parsed.settings && parsed.settings.tiers) || {});
         }
       } catch (e) {
         console.error("localStorage okuma hatası:", e);
@@ -957,56 +934,6 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.error("localStorage yazma hatası:", e);
-      }
-    }
-
-    async function fetchLiveDataJson() {
-      if ((pageProto !== "http:" && pageProto !== "https:") || isPreviewOrLocal) {
-        return null;
-      }
-      try {
-        const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
-        if (!res.ok) return null;
-        const parsed = await res.json();
-        if (parsed && Array.isArray(parsed.matches)) return parsed;
-      } catch (e) {
-        // Missing data.json or blocked relative fetch fails silently
-      }
-      return null;
-    }
-
-    function exportDataJson() {
-      try {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "data.json";
-        a.click();
-        URL.revokeObjectURL(url);
-        showStatus("data.json indirildi. GitHub reponuza yükleyebilirsiniz.");
-      } catch (e) {
-        showStatus("data.json indirilirken hata oluştu.", true);
-      }
-    }
-
-    function applyRoleUI() {
-      const settingsBtn = document.querySelector('#main-nav .tab-btn[data-tab="settings"]');
-      const importBtn = document.querySelector('#main-nav .tab-btn[data-tab="import"]');
-      const importerPanel = document.getElementById("scope-importer-panel");
-      const tierHint = document.getElementById("tierlist-hint");
-      const adminBadge = document.getElementById("admin-badge");
-      const headerExport = document.getElementById("btn-header-export");
-
-      if (!isAdmin) {
-        if (settingsBtn) settingsBtn.classList.add("hidden");
-        document.getElementById("tab-settings").classList.add("hidden");
-        if (importBtn) importBtn.textContent = "Maç Geçmişi";
-        if (importerPanel) importerPanel.classList.add("hidden");
-        if (tierHint) tierHint.textContent = "Profil detayı için oyuncuya tıkla";
-      } else {
-        if (adminBadge) adminBadge.classList.remove("hidden");
-        if (headerExport) headerExport.classList.remove("hidden");
       }
     }
 
@@ -1048,11 +975,10 @@
       try { document.execCommand("copy"); } catch (e) {}
       document.body.removeChild(ta);
     }
-
     function getTierFromScore(score, effectiveS) {
       const t = state.settings.tiers;
-      const sThreshold = effectiveS != null ? effectiveS : t.S;
-      if (score >= sThreshold) return "S";
+      const sMin = effectiveS != null ? effectiveS : t.S;
+      if (score >= sMin) return "S";
       if (score >= t.A) return "A";
       if (score >= t.B) return "B";
       if (score >= t.C) return "C";
@@ -1087,6 +1013,7 @@
             wins: 0,
             losses: 0,
             form: [],
+            // Sums for averages
             sumK: 0, sumD: 0, sumA: 0, sumDmg: 0,
             sumAdr: 0, sumAdrDiff: 0, sumRating: 0, sumKast: 0,
             sumOpen: 0, sumTrade: 0, sumClutch: 0, sumMvp: 0,
@@ -1214,7 +1141,7 @@
         });
       });
 
-      // Pass 1: Compute Averages, Pure Gameplay Score (0-100), Strengths & Weaknesses
+      // Compute Averages, Pure Gameplay Score (0-100), Tier, Strengths & Weaknesses
       const list = Object.values(players).map(p => {
         const n = p.matches || 1;
         const avgRating = p.sumRating / n;
@@ -1301,41 +1228,44 @@
           avgOpen, avgTrade, avgClutch,
           avgTtk, avgSniper, avgAcc, avgRifleHs, avgPistolHs, avgFba,
           avgUtil, avgFlashed, avgSmokes, avgTeamFlash, avgSelfFlash,
-          gameplayScore,
-          tier: "E",
+          gameplayScore, tier: "E",
           strengths, weaknesses
         };
       });
 
-      // Pass 2: Dynamic S Tier Threshold (S Tier is NEVER empty if at least 1 player exists)
       const t = state.settings.tiers;
       let effectiveS = t.S;
       let isDynamicS = false;
       if (list.length > 0) {
-        const topScore = Math.max(...list.map(p => p.gameplayScore));
-        if (topScore < t.S) {
+        const maxScore = Math.max(...list.map(p => p.gameplayScore));
+        if (maxScore >= t.S) {
+          effectiveS = t.S;
+        } else {
           isDynamicS = true;
-          effectiveS = topScore >= t.A ? Math.max(t.A, topScore - 4) : topScore;
+          if (maxScore > t.A) {
+            effectiveS = Math.min(maxScore, Math.max(t.A + 1, maxScore - 4));
+          } else {
+            effectiveS = Math.min(maxScore, Math.max(0, maxScore - 3));
+          }
         }
       }
-
       list.forEach(p => {
         p.tier = getTierFromScore(p.gameplayScore, effectiveS);
       });
+      computed.effectiveS = effectiveS;
+      computed.isDynamicS = isDynamicS;
 
       const listByGameplay = [...list].sort((a, b) => b.gameplayScore - a.gameplayScore || b.avgRating - a.avgRating);
-      listByGameplay.forEach((p, i) => { p.gameplayRank = i + 1; });
+      listByGameplay.forEach((p, i) => p.gameplayRank = i + 1);
 
       const listByElo = [...list].sort((a, b) => b.elo - a.elo || b.gameplayScore - a.gameplayScore);
-      listByElo.forEach((p, i) => { p.eloRank = i + 1; });
+      listByElo.forEach((p, i) => p.eloRank = i + 1);
 
       computed.players = {};
-      list.forEach(p => { computed.players[p.name] = p; });
+      list.forEach(p => computed.players[p.name] = p);
       computed.listByGameplay = listByGameplay;
       computed.listByElo = listByElo;
       computed.enrichedMatches = enrichedMatches;
-      computed.effectiveS = effectiveS;
-      computed.isDynamicS = isDynamicS;
     }
 
     // =========================================================================
@@ -1452,14 +1382,12 @@
     // 5. RENDER FUNCTIONS
     // =========================================================================
     function switchTab(tabName) {
-      if (!isAdmin && tabName === "settings") return;
       ui.activeTab = tabName;
       document.querySelectorAll("#main-nav .tab-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.tab === tabName);
       });
       ["tierlist", "elo", "profiles", "matchmaker", "import", "settings"].forEach(t => {
-        const el = document.getElementById("tab-" + t);
-        if (el) el.classList.toggle("hidden", t !== tabName);
+        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
       });
     }
 
@@ -1477,28 +1405,21 @@
     function renderTierList() {
       const container = document.getElementById("tierlist-container");
       if (!computed.listByGameplay.length) {
-        container.innerHTML = isAdmin
-          ? `<div class="empty-state">Henüz maç eklenmedi. <strong>Maç Ekle (Scope.gg)</strong> sekmesinden ilk maçı JSON olarak yükleyin.</div>`
-          : `<div class="empty-state">Henüz kayıtlı maç bulunmuyor.</div>`;
+        container.innerHTML = `<div class="empty-state">Henüz maç eklenmedi. <strong>Maç Ekle (Scope.gg)</strong> sekmesinden ilk maçı JSON olarak yükleyin.</div>`;
         return;
       }
 
       const tiers = ["S", "A", "B", "C", "D", "E"];
       const t = state.settings.tiers;
-      const effS = computed.effectiveS;
-
-      const rangeText = (minVal, maxExclusive) => {
-        if (maxExclusive <= minVal) return "-";
-        return `${minVal}–${maxExclusive - 1}`;
-      };
-
+      const effS = computed.effectiveS != null ? computed.effectiveS : t.S;
+      const aRange = (effS - 1) > t.A ? `${t.A}–${effS - 1}` : ((effS - 1) === t.A ? `${t.A}` : `-`);
       const ranges = {
-        S: computed.isDynamicS ? `${effS}+ (oto)` : `${t.S}+`,
-        A: rangeText(t.A, effS),
-        B: rangeText(t.B, Math.min(t.A, effS)),
-        C: rangeText(t.C, Math.min(t.B, effS)),
-        D: rangeText(t.D, Math.min(t.C, effS)),
-        E: `< ${Math.min(t.D, effS)}`
+        S: `${effS}+${computed.isDynamicS ? ' (oto)' : ''}`,
+        A: aRange,
+        B: `${t.B}–${t.A - 1}`,
+        C: `${t.C}–${t.B - 1}`,
+        D: `${t.D}–${t.C - 1}`,
+        E: `< ${t.D}`
       };
 
       container.innerHTML = tiers.map(tier => {
@@ -1683,7 +1604,7 @@
           </div>
         </div>
 
-        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
+        <!-- Strengths / Weaknesses + Custom Roast Editor -->
         <div class="grid-2">
           <div class="panel">
             <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
@@ -1701,26 +1622,21 @@
 
           <div class="panel">
             <div class="panel-header">
-              <span>${isAdmin ? "Özel Lakap &amp; Tierlist Yorumu / Roast" : "Lakap &amp; Tierlist Yorumu"}</span>
-              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
+              <span>Özel Lakap &amp; Tierlist Yorumu / Roast</span>
+              <span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
-              ${isAdmin ? `
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
-                  <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
-                </div>
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
-                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
-                </div>
-                <div>
-                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
-                </div>
-              ` : `
-                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
-                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
-              `}
+              <div>
+                <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
+                <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
+              </div>
+              <div>
+                <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
+                <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
+              </div>
+              <div>
+                <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
+              </div>
             </div>
           </div>
         </div>
@@ -1834,12 +1750,8 @@
     }
 
     function saveProfileMeta(name) {
-      if (!isAdmin) return;
-      const titleEl = document.getElementById("prof-title-input");
-      const roastEl = document.getElementById("prof-roast-input");
-      if (!titleEl || !roastEl) return;
-      const title = titleEl.value.trim();
-      const roast = roastEl.value.trim();
+      const title = document.getElementById("prof-title-input").value.trim();
+      const roast = document.getElementById("prof-roast-input").value.trim();
       const existing = state.playerMeta[name] || {};
       state.playerMeta[name] = { ...existing, title, roast };
       saveState();
@@ -2195,12 +2107,12 @@
                 <span class="mono c-muted" style="font-size:11px;">T1 (${m.avgA}) vs T2 (${m.avgB})</span>
               </div>
               <div class="flex-row" onclick="event.stopPropagation()">
-                ${isAdmin ? (delConfirm ? `
+                ${delConfirm ? `
                   <button class="btn btn-sm btn-danger" onclick="deleteMatch('${escJs(m.matchId)}')">Silmeyi Onayla</button>
                   <button class="btn btn-sm" onclick="cancelDeleteMatch()">İptal</button>
                 ` : `
                   <button class="btn btn-sm" onclick="askDeleteMatch('${escJs(m.matchId)}')">Sil</button>
-                `) : ""}
+                `}
               </div>
             </div>
             ${exp ? `
@@ -2230,7 +2142,6 @@
     }
 
     function deleteMatch(id) {
-      if (!isAdmin) return;
       state.matches = state.matches.filter(m => String(m.matchId) !== String(id));
       ui.confirmDeleteId = null;
       saveState();
@@ -2263,7 +2174,6 @@
     }
 
     function removeAlias(pid) {
-      if (!isAdmin) return;
       delete state.idAliasMap[pid];
       saveState();
       renderSettings();
@@ -2278,23 +2188,6 @@
       renderMatchHistory();
       renderSettings();
     }
-
-    // Expose inline event handlers explicitly on window
-    window.openPlayerProfile = openPlayerProfile;
-    window.selectProfile = selectProfile;
-    window.setProfileChart = setProfileChart;
-    window.saveProfileMeta = saveProfileMeta;
-    window.toggleMM = toggleMM;
-    window.removeRule = removeRule;
-    window.copyMatchup = copyMatchup;
-    window.toggleMapBan = toggleMapBan;
-    window.updatePendingProfile = updatePendingProfile;
-    window.togglePendingBaran = togglePendingBaran;
-    window.toggleMatchExpand = toggleMatchExpand;
-    window.askDeleteMatch = askDeleteMatch;
-    window.cancelDeleteMatch = cancelDeleteMatch;
-    window.deleteMatch = deleteMatch;
-    window.removeAlias = removeAlias;
 
     // =========================================================================
     // 9. EVENT LISTENERS
@@ -2397,10 +2290,11 @@
       });
 
       document.getElementById("btn-commit-scope").addEventListener("click", () => {
-        if (!isAdmin || !ui.pendingMatch) return;
+        if (!ui.pendingMatch) return;
         const m = ui.pendingMatch;
         m.label = document.getElementById("prev-match-label").value.trim() || m.label;
 
+        // Save persistent avatar & non-enma/Baran alias mappings
         [...m.teamA, ...m.teamB].forEach(pl => {
           if (pl.avatar) {
             state.playerMeta[pl.profileName] = Object.assign({}, state.playerMeta[pl.profileName], { avatar: pl.avatar });
@@ -2423,7 +2317,6 @@
 
       // Settings save
       document.getElementById("btn-save-settings").addEventListener("click", () => {
-        if (!isAdmin) return;
         state.settings.kFactor = Number(document.getElementById("cfg-kfactor").value) || 28;
         state.settings.perfModWeight = Number(document.getElementById("cfg-perfmod").value);
         state.settings.tiers = {
@@ -2440,17 +2333,14 @@
       });
 
       // Backup Export / Import
-      document.getElementById("btn-export-backup").addEventListener("click", exportDataJson);
-      document.getElementById("btn-header-export").addEventListener("click", exportDataJson);
-
-      document.getElementById("btn-pull-live-json").addEventListener("click", async () => {
-        const live = await fetchLiveDataJson();
-        if (!live) return showStatus("./data.json bulunamadı veya yerel/önizleme modundasınız.", true);
-        applyImportedState(live);
-        saveState();
-        recomputeAll();
-        renderAll();
-        showStatus(`Canlı data.json çekildi (${state.matches.length} maç).`);
+      document.getElementById("btn-export-backup").addEventListener("click", () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "cs2-5v5-lig-yedek.json";
+        a.click();
+        URL.revokeObjectURL(url);
       });
 
       document.getElementById("input-import-backup").addEventListener("change", e => {
@@ -2461,7 +2351,10 @@
           try {
             const parsed = JSON.parse(ev.target.result);
             if (!Array.isArray(parsed.matches)) throw new Error("Geçersiz yedek dosyası.");
-            applyImportedState(parsed);
+            state.matches = parsed.matches;
+            state.playerMeta = parsed.playerMeta || {};
+            state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
+            if (parsed.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings);
             saveState();
             recomputeAll();
             renderAll();
@@ -2506,30 +2399,11 @@
       });
     }
 
-    // =========================================================================
-    // 10. SYNCHRONOUS BOOT + SAFE ASYNC ./data.json SYNC
-    // =========================================================================
+    // Boot
     loadState();
     recomputeAll();
     initEvents();
-    applyRoleUI();
     renderAll();
-
-    // Sync ./data.json asynchronously only on live http/https hosts (e.g. GitHub Pages)
-    (async function syncLiveData() {
-      const liveData = await fetchLiveDataJson();
-      if (!liveData) return;
-      if (!isAdmin) {
-        applyImportedState(liveData);
-        recomputeAll();
-        renderAll();
-      } else if (state.matches.length === 0) {
-        applyImportedState(liveData);
-        saveState();
-        recomputeAll();
-        renderAll();
-      }
-    })();
   </script>
 </body>
 </html>
