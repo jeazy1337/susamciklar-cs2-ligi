@@ -1,0 +1,19 @@
+{
+  "matches": [],
+  "playerMeta": {},
+  "idAliasMap": {
+    "837825169": "enma",
+    "1578319055": "enma"
+  },
+  "settings": {
+    "kFactor": 28,
+    "perfModWeight": 1,
+    "tiers": {
+      "S": 80,
+      "A": 68,
+      "B": 56,
+      "C": 44,
+      "D": 32
+    }
+  }
+}
