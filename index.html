@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>CS2 5v5 Ligi — Oynanış Tierlist, Elo & Takım Kurucu</title>
+  <title>CS2 5v5 Ligi — Oynanış Tierlist, Elo &amp; Takım Kurucu</title>
   <style>
     :root {
       --bg: #12151a;
@@ -348,7 +348,7 @@
     }
 
     .tier-label-col {
-      width: 68px;
+      width: 78px;
       flex-shrink: 0;
       display: flex;
       flex-direction: column;
@@ -570,7 +570,11 @@
         <button class="tab-btn" data-tab="import">Maç Ekle (Scope.gg)</button>
         <button class="tab-btn" data-tab="settings">Ayarlar</button>
       </nav>
-      <div class="header-meta mono" id="header-meta">0 Maç | 0 Oyuncu</div>
+      <div class="flex-row" style="gap:8px;">
+        <span id="admin-badge" class="brand-tag mono hidden" style="background-color:#b91c1c; color:#ffffff;">ADMIN</span>
+        <button id="btn-header-export" class="btn btn-sm btn-primary hidden">data.json İndir</button>
+        <div class="header-meta mono" id="header-meta">0 Maç | 0 Oyuncu</div>
+      </div>
     </div>
   </header>
 
@@ -585,7 +589,7 @@
       <div class="panel">
         <div class="panel-header">
           <span>Oynanış Bazlı Tier List (Elo'dan Bağımsız Performans Skoru 0–100)</span>
-          <span class="mono" style="font-weight:400;">Detay &amp; yorum düzenleme için oyuncuya tıkla</span>
+          <span id="tierlist-hint" class="mono" style="font-weight:400;">Detay &amp; yorum düzenleme için oyuncuya tıkla</span>
         </div>
         <div id="tierlist-container"></div>
       </div>
@@ -657,6 +661,24 @@
             </div>
           </div>
           <div class="panel-body">
+            <!-- Yeni / 0 Maç Oyuncu Ekle -->
+            <div id="mm-add-new-bar" class="flex-row" style="margin-bottom:8px; padding-bottom:8px; border-bottom:1px solid var(--border); gap:6px;">
+              <input type="text" id="mm-new-name" placeholder="Yeni / 0 maç oyuncu nicki..." style="flex:1; min-width:120px;" />
+              <select id="mm-new-faceit" style="width:145px;">
+                <option value="">FACEIT: Belirsiz (50)</option>
+                <option value="10">Level 10 (S · 82)</option>
+                <option value="9">Level 9 (A · 74)</option>
+                <option value="8">Level 8 (A · 68)</option>
+                <option value="7">Level 7 (B · 62)</option>
+                <option value="6">Level 6 (B · 56)</option>
+                <option value="5">Level 5 (C · 50)</option>
+                <option value="4">Level 4 (C · 44)</option>
+                <option value="3">Level 3 (D · 38)</option>
+                <option value="2">Level 2 (D · 32)</option>
+                <option value="1">Level 1 (E · 25)</option>
+              </select>
+              <button class="btn btn-sm btn-primary" id="mm-add-new-btn">Ekle</button>
+            </div>
             <div id="mm-player-grid" class="grid-2" style="gap:6px;"></div>
           </div>
         </div>
@@ -722,10 +744,10 @@
     <!-- TAB 5: MAÇ EKLE (SCOPE.GG JSON) & MAÇ GEÇMİŞİ                       -->
     <!-- =================================================================== -->
     <section id="tab-import" class="hidden">
-      <div class="panel">
+      <div class="panel" id="scope-importer-panel">
         <div class="panel-header">
           <span>Scope.gg Maç İçe Aktarıcı</span>
-          <span class="mono" style="font-weight:400; color:var(--amber);">Kronolojik sırayla ekleyin (Maç 1 -> Maç N)</span>
+          <span class="mono" style="font-weight:400; color:var(--amber);">Kronolojik sırayla ekleyin (Maç 1 -&gt; Maç N)</span>
         </div>
         <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
           <div class="flex-between">
@@ -763,6 +785,7 @@
                     <th>Takım</th>
                     <th>Scope.gg Nick / ID</th>
                     <th>Profil Eşleştirme</th>
+                    <th>FACEIT</th>
                     <th class="num">K-D-A</th>
                     <th class="num">ADR</th>
                     <th class="num">ADR±</th>
@@ -833,14 +856,15 @@
           <div class="panel-header">Yedekleme &amp; Sıfırlama</div>
           <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
             <div class="c-muted" style="font-size:12px;">
-              Tüm maçlar, oyuncu profilleri, lakaplar, roast yorumları ve ayarlar tarayıcının <code>localStorage</code> hafızasında tutulur.
+              Tüm maçlar, oyuncu profilleri, lakaplar, roast yorumları ve ayarlar tarayıcının <code>localStorage</code> hafızasında tutulur. GitHub Pages'te yayınlamak için <code>data.json</code> indirip repoya yükleyin.
             </div>
             <div class="flex-row">
-              <button class="btn" id="btn-export-backup">JSON Yedek İndir</button>
+              <button class="btn btn-primary" id="btn-export-backup">data.json İndir</button>
               <label class="btn" style="cursor:pointer;">
                 JSON Yedek Yükle
                 <input type="file" id="input-import-backup" accept=".json" class="hidden" />
               </label>
+              <button class="btn" id="btn-pull-live-json">Canlı data.json'ı Çek</button>
             </div>
             <div style="border-top:1px solid var(--border); padding-top:10px;">
               <button class="btn btn-danger" id="btn-wipe-all">Tüm Veriyi Sıfırla</button>
@@ -861,10 +885,49 @@
 
   <script>
     // =========================================================================
-    // 1. CONSTANTS, DEFAULTS & CLEAN SLATE STATE
+    // 1. CONSTANTS, ENVIRONMENT DETECTION & CLEAN SLATE STATE
     // =========================================================================
     const STORAGE_KEY = "cs2_5v5_lig_v2";
     const CS2_MAPS = ["Mirage", "Inferno", "Dust2", "Anubis", "Ancient", "Nuke", "Overpass", "Train"];
+
+    // FACEIT Level -> Başlangıç Oynanış Puanı & İlk 5 Maç Beklenen Rating (Başlangıç Elo HERKESTE 1000)
+    const FACEIT_TABLE = {
+      10: { baseGameplay: 82, expectedRating: 1.25 },
+      9:  { baseGameplay: 74, expectedRating: 1.18 },
+      8:  { baseGameplay: 68, expectedRating: 1.13 },
+      7:  { baseGameplay: 62, expectedRating: 1.08 },
+      6:  { baseGameplay: 56, expectedRating: 1.04 },
+      5:  { baseGameplay: 50, expectedRating: 1.00 },
+      4:  { baseGameplay: 44, expectedRating: 0.95 },
+      3:  { baseGameplay: 38, expectedRating: 0.90 },
+      2:  { baseGameplay: 32, expectedRating: 0.85 },
+      1:  { baseGameplay: 25, expectedRating: 0.80 }
+    };
+
+    function getFaceitOptionsHtml(selectedVal, emptyLabel = "Yok / Belirsiz") {
+      const sel = selectedVal ? Number(selectedVal) : 0;
+      let html = `<option value="" ${!sel ? 'selected' : ''}>${esc(emptyLabel)}</option>`;
+      for (let lvl = 10; lvl >= 1; lvl--) {
+        html += `<option value="${lvl}" ${sel === lvl ? 'selected' : ''}>L${lvl} (${FACEIT_TABLE[lvl].baseGameplay}P)</option>`;
+      }
+      return html;
+    }
+
+    // Safe environment & admin detection so sandboxed previews / local files never break
+    const urlParams = new URLSearchParams(window.location.search || "");
+    const pageProto = window.location.protocol || "";
+    const pageHost = window.location.hostname || "";
+    const isPreviewOrLocal =
+      pageProto === "file:" ||
+      pageProto === "about:" ||
+      pageProto === "blob:" ||
+      pageProto === "data:" ||
+      pageHost === "localhost" ||
+      pageHost === "127.0.0.1" ||
+      pageHost === "" ||
+      pageHost.includes("usercontent") ||
+      pageHost.includes("webcontainer");
+    const isAdmin = urlParams.has("admin") || isPreviewOrLocal;
 
     const DEFAULT_SETTINGS = {
       kFactor: 28,
@@ -872,21 +935,20 @@
       tiers: { S: 80, A: 68, B: 56, C: 44, D: 32 }
     };
 
-    // Known Steam PlayerID -> default profile name hints (user can override per match)
     const DEFAULT_ID_ALIASES = {
       "837825169": "enma",     // Wiseman -> enma
       "1578319055": "enma"     // enma main (can be toggled to Baran per match)
     };
 
     let state = {
-      matches: [],          // Clean slate: 0 matches
-      playerMeta: {},       // { [profileName]: { title: "", roast: "", avatar: "" } }
+      matches: [],
+      playerMeta: {},
       idAliasMap: Object.assign({}, DEFAULT_ID_ALIASES),
       settings: JSON.parse(JSON.stringify(DEFAULT_SETTINGS))
     };
 
     let computed = {
-      players: {},          // Map of profileName -> full computed stats
+      players: {},
       listByGameplay: [],
       listByElo: [],
       enrichedMatches: [],
@@ -900,29 +962,32 @@
       eloSortDir: "desc",
       profileSort: "gameplay",
       selectedProfile: null,
-      profileChartMode: "elo", // "elo" | "rating"
+      profileChartMode: "elo",
       mmSelected: new Set(),
-      mmMode: "elo",           // "elo" | "gameplay"
-      mmRules: [],             // { type: "split"|"together", p1, p2 }
+      mmMode: "elo",
+      mmRules: [],
       bannedMaps: new Set(),
-      pendingMatch: null,      // Parsed Scope.gg match awaiting save
+      pendingMatch: null,
       expandedMatchId: null,
       confirmDeleteId: null
     };
 
     // =========================================================================
-    // 2. PERSISTENCE & HELPERS
+    // 2. PERSISTENCE, DATA.JSON & HELPERS
     // =========================================================================
+    function applyImportedState(parsed) {
+      state.matches = Array.isArray(parsed.matches) ? parsed.matches : [];
+      state.playerMeta = parsed.playerMeta || {};
+      state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
+      state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
+      state.settings.tiers = Object.assign({}, DEFAULT_SETTINGS.tiers, (parsed.settings && parsed.settings.tiers) || {});
+    }
+
     function loadState() {
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
-          const parsed = JSON.parse(raw);
-          state.matches = Array.isArray(parsed.matches) ? parsed.matches : [];
-          state.playerMeta = parsed.playerMeta || {};
-          state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
-          state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings || {});
-          state.settings.tiers = Object.assign({}, DEFAULT_SETTINGS.tiers, (parsed.settings && parsed.settings.tiers) || {});
+          applyImportedState(JSON.parse(raw));
         }
       } catch (e) {
         console.error("localStorage okuma hatası:", e);
@@ -934,6 +999,56 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch (e) {
         console.error("localStorage yazma hatası:", e);
+      }
+    }
+
+    async function fetchLiveDataJson() {
+      if ((pageProto !== "http:" && pageProto !== "https:") || isPreviewOrLocal) {
+        return null;
+      }
+      try {
+        const res = await fetch("./data.json?t=" + Date.now(), { cache: "no-store" });
+        if (!res.ok) return null;
+        const parsed = await res.json();
+        if (parsed && Array.isArray(parsed.matches)) return parsed;
+      } catch (e) {
+        // Missing data.json or blocked relative fetch fails silently
+      }
+      return null;
+    }
+
+    function exportDataJson() {
+      try {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "data.json";
+        a.click();
+        URL.revokeObjectURL(url);
+        showStatus("data.json indirildi. GitHub reponuza yükleyebilirsiniz.");
+      } catch (e) {
+        showStatus("data.json indirilirken hata oluştu.", true);
+      }
+    }
+
+    function applyRoleUI() {
+      const settingsBtn = document.querySelector('#main-nav .tab-btn[data-tab="settings"]');
+      const importBtn = document.querySelector('#main-nav .tab-btn[data-tab="import"]');
+      const importerPanel = document.getElementById("scope-importer-panel");
+      const tierHint = document.getElementById("tierlist-hint");
+      const adminBadge = document.getElementById("admin-badge");
+      const headerExport = document.getElementById("btn-header-export");
+
+      if (!isAdmin) {
+        if (settingsBtn) settingsBtn.classList.add("hidden");
+        document.getElementById("tab-settings").classList.add("hidden");
+        if (importBtn) importBtn.textContent = "Maç Geçmişi";
+        if (importerPanel) importerPanel.classList.add("hidden");
+        if (tierHint) tierHint.textContent = "Profil detayı için oyuncuya tıkla";
+      } else {
+        if (adminBadge) adminBadge.classList.remove("hidden");
+        if (headerExport) headerExport.classList.remove("hidden");
       }
     }
 
@@ -975,10 +1090,11 @@
       try { document.execCommand("copy"); } catch (e) {}
       document.body.removeChild(ta);
     }
+
     function getTierFromScore(score, effectiveS) {
       const t = state.settings.tiers;
-      const sMin = effectiveS != null ? effectiveS : t.S;
-      if (score >= sMin) return "S";
+      const sThreshold = effectiveS != null ? effectiveS : t.S;
+      if (score >= sThreshold) return "S";
       if (score >= t.A) return "A";
       if (score >= t.B) return "B";
       if (score >= t.C) return "C";
@@ -999,12 +1115,15 @@
       function ensurePlayer(name, pid, avatar) {
         if (!players[name]) {
           const meta = state.playerMeta[name] || {};
+          const fl = (meta.faceitLevel >= 1 && meta.faceitLevel <= 10) ? Number(meta.faceitLevel) : null;
           players[name] = {
             name,
             playerIds: new Set(),
             avatar: meta.avatar || avatar || "",
             title: meta.title || "",
             roast: meta.roast || "",
+            faceitLevel: fl,
+            isRoster: !!meta.isRoster,
             elo: 1000,
             peakElo: 1000,
             lastDelta: 0,
@@ -1013,7 +1132,6 @@
             wins: 0,
             losses: 0,
             form: [],
-            // Sums for averages
             sumK: 0, sumD: 0, sumA: 0, sumDmg: 0,
             sumAdr: 0, sumAdrDiff: 0, sumRating: 0, sumKast: 0,
             sumOpen: 0, sumTrade: 0, sumClutch: 0, sumMvp: 0,
@@ -1036,6 +1154,13 @@
         return p;
       }
 
+      // 0 maçlık kayıtlı roster oyuncularını da havuza dahil et
+      Object.entries(state.playerMeta).forEach(([name, meta]) => {
+        if (meta && meta.isRoster) {
+          ensurePlayer(name, null, meta.avatar);
+        }
+      });
+
       // Process matches strictly in chronological order
       state.matches.forEach((m, idx) => {
         const matchNum = idx + 1;
@@ -1053,10 +1178,15 @@
         const processTeam = (team, actual, expected, won) => {
           return team.map(pl => {
             const p = players[pl.profileName];
+            const flInfo = (p.faceitLevel && FACEIT_TABLE[p.faceitLevel]) ? FACEIT_TABLE[p.faceitLevel] : null;
+            const isCalib = !!(flInfo && p.matches < 5);
+            const expectedRating = isCalib ? flInfo.expectedRating : 1.05;
+            const calibMult = isCalib ? (p.matches < 2 ? 1.75 : 1.35) : 1.0;
+
             const baseDelta = kFactor * (actual - expected);
-            const perfRaw = ((pl.rating - 1.05) * 18 + (pl.adrDiff * 0.18)) * perfW;
+            const perfRaw = ((pl.rating - expectedRating) * 18 + (pl.adrDiff * 0.18)) * perfW;
             const perfDelta = clamp(perfRaw, -16, 18);
-            const delta = Math.round(baseDelta + perfDelta);
+            const delta = Math.round((baseDelta + perfDelta) * calibMult);
 
             const eloBefore = p.elo;
             p.elo = eloBefore + delta;
@@ -1141,9 +1271,27 @@
         });
       });
 
-      // Compute Averages, Pure Gameplay Score (0-100), Tier, Strengths & Weaknesses
+      // Pass 1: Compute Averages, Pure Gameplay Score (0-100), Strengths & Weaknesses
       const list = Object.values(players).map(p => {
-        const n = p.matches || 1;
+        const flInfo = (p.faceitLevel && FACEIT_TABLE[p.faceitLevel]) ? FACEIT_TABLE[p.faceitLevel] : null;
+
+        if (p.matches === 0) {
+          const baseScore = flInfo ? flInfo.baseGameplay : 50;
+          return {
+            ...p,
+            playerIdsArr: Array.from(p.playerIds),
+            kd: 0, winrate: 0,
+            avgRating: 0, avgAdr: 0, avgAdrDiff: 0, avgKast: 0,
+            avgOpen: 0, avgTrade: 0, avgClutch: 0,
+            avgTtk: 0, avgSniper: null, avgAcc: 0, avgRifleHs: 0, avgPistolHs: 0, avgFba: 0,
+            avgUtil: 0, avgFlashed: 0, avgSmokes: 0, avgTeamFlash: 0, avgSelfFlash: 0,
+            gameplayScore: baseScore,
+            tier: "E",
+            strengths: [], weaknesses: []
+          };
+        }
+
+        const n = p.matches;
         const avgRating = p.sumRating / n;
         const avgAdr = p.sumAdr / n;
         const avgAdrDiff = p.sumAdrDiff / n;
@@ -1186,13 +1334,22 @@
         const discPenalty = (avgTeamFlash * 5) + (avgSelfFlash * 4);
         const sUtil = clamp(utilPos - discPenalty, 0, 100);
 
-        const gameplayScore = Math.round(
+        const rawGameplayScore = Math.round(
           sRating * 0.35 +
           sAdr * 0.25 +
           sKastImpact * 0.15 +
           sAim * 0.15 +
           sUtil * 0.10
         );
+
+        let gameplayScore = rawGameplayScore;
+        if (flInfo) {
+          if (p.matches === 1) {
+            gameplayScore = Math.round(rawGameplayScore * 0.70 + flInfo.baseGameplay * 0.30);
+          } else if (p.matches === 2) {
+            gameplayScore = Math.round(rawGameplayScore * 0.85 + flInfo.baseGameplay * 0.15);
+          }
+        }
 
         // Auto Strengths & Weaknesses
         const strengths = [];
@@ -1228,44 +1385,41 @@
           avgOpen, avgTrade, avgClutch,
           avgTtk, avgSniper, avgAcc, avgRifleHs, avgPistolHs, avgFba,
           avgUtil, avgFlashed, avgSmokes, avgTeamFlash, avgSelfFlash,
-          gameplayScore, tier: "E",
+          gameplayScore,
+          tier: "E",
           strengths, weaknesses
         };
       });
 
+      // Pass 2: Dynamic S Tier Threshold (S Tier is NEVER empty if at least 1 player exists)
       const t = state.settings.tiers;
       let effectiveS = t.S;
       let isDynamicS = false;
       if (list.length > 0) {
-        const maxScore = Math.max(...list.map(p => p.gameplayScore));
-        if (maxScore >= t.S) {
-          effectiveS = t.S;
-        } else {
+        const topScore = Math.max(...list.map(p => p.gameplayScore));
+        if (topScore < t.S) {
           isDynamicS = true;
-          if (maxScore > t.A) {
-            effectiveS = Math.min(maxScore, Math.max(t.A + 1, maxScore - 4));
-          } else {
-            effectiveS = Math.min(maxScore, Math.max(0, maxScore - 3));
-          }
+          effectiveS = Math.max(1, topScore - 4);
         }
       }
+
       list.forEach(p => {
         p.tier = getTierFromScore(p.gameplayScore, effectiveS);
       });
-      computed.effectiveS = effectiveS;
-      computed.isDynamicS = isDynamicS;
 
       const listByGameplay = [...list].sort((a, b) => b.gameplayScore - a.gameplayScore || b.avgRating - a.avgRating);
-      listByGameplay.forEach((p, i) => p.gameplayRank = i + 1);
+      listByGameplay.forEach((p, i) => { p.gameplayRank = i + 1; });
 
       const listByElo = [...list].sort((a, b) => b.elo - a.elo || b.gameplayScore - a.gameplayScore);
-      listByElo.forEach((p, i) => p.eloRank = i + 1);
+      listByElo.forEach((p, i) => { p.eloRank = i + 1; });
 
       computed.players = {};
-      list.forEach(p => computed.players[p.name] = p);
+      list.forEach(p => { computed.players[p.name] = p; });
       computed.listByGameplay = listByGameplay;
       computed.listByElo = listByElo;
       computed.enrichedMatches = enrichedMatches;
+      computed.effectiveS = effectiveS;
+      computed.isDynamicS = isDynamicS;
     }
 
     // =========================================================================
@@ -1309,11 +1463,13 @@
           const high = highlights[pid] || {};
 
           const mappedName = state.idAliasMap[pid] || pl.Name;
+          const existingMeta = state.playerMeta[mappedName] || {};
 
           return {
             playerId: pid,
             scopeName: pl.Name,
             profileName: mappedName,
+            faceitLevel: (existingMeta.faceitLevel >= 1 && existingMeta.faceitLevel <= 10) ? Number(existingMeta.faceitLevel) : null,
             avatar: pl.AvatarURL || "",
             roundsPlayed: gen.RoundsPlayed || 0,
             k: basic.Kills || 0,
@@ -1382,12 +1538,14 @@
     // 5. RENDER FUNCTIONS
     // =========================================================================
     function switchTab(tabName) {
+      if (!isAdmin && tabName === "settings") return;
       ui.activeTab = tabName;
       document.querySelectorAll("#main-nav .tab-btn").forEach(b => {
         b.classList.toggle("active", b.dataset.tab === tabName);
       });
       ["tierlist", "elo", "profiles", "matchmaker", "import", "settings"].forEach(t => {
-        document.getElementById("tab-" + t).classList.toggle("hidden", t !== tabName);
+        const el = document.getElementById("tab-" + t);
+        if (el) el.classList.toggle("hidden", t !== tabName);
       });
     }
 
@@ -1405,47 +1563,61 @@
     function renderTierList() {
       const container = document.getElementById("tierlist-container");
       if (!computed.listByGameplay.length) {
-        container.innerHTML = `<div class="empty-state">Henüz maç eklenmedi. <strong>Maç Ekle (Scope.gg)</strong> sekmesinden ilk maçı JSON olarak yükleyin.</div>`;
+        container.innerHTML = isAdmin
+          ? `<div class="empty-state">Henüz maç eklenmedi. <strong>Maç Ekle (Scope.gg)</strong> sekmesinden ilk maçı JSON olarak yükleyin.</div>`
+          : `<div class="empty-state">Henüz kayıtlı maç bulunmuyor.</div>`;
         return;
       }
 
       const tiers = ["S", "A", "B", "C", "D", "E"];
       const t = state.settings.tiers;
-      const effS = computed.effectiveS != null ? computed.effectiveS : t.S;
-      const aRange = (effS - 1) > t.A ? `${t.A}–${effS - 1}` : ((effS - 1) === t.A ? `${t.A}` : `-`);
+      const effS = computed.effectiveS;
+
+      const rangeText = (minVal, maxExclusive) => {
+        if (maxExclusive <= minVal) return "-";
+        return `${minVal}–${maxExclusive - 1}`;
+      };
+
       const ranges = {
-        S: `${effS}+${computed.isDynamicS ? ' (oto)' : ''}`,
-        A: aRange,
-        B: `${t.B}–${t.A - 1}`,
-        C: `${t.C}–${t.B - 1}`,
-        D: `${t.D}–${t.C - 1}`,
-        E: `< ${t.D}`
+        S: computed.isDynamicS ? `${effS}+ (oto)` : `${t.S}+`,
+        A: rangeText(t.A, effS),
+        B: rangeText(t.B, Math.min(t.A, effS)),
+        C: rangeText(t.C, Math.min(t.B, effS)),
+        D: rangeText(t.D, Math.min(t.C, effS)),
+        E: `< ${Math.min(t.D, effS)}`
       };
 
       container.innerHTML = tiers.map(tier => {
         const members = computed.listByGameplay.filter(p => p.tier === tier);
         const body = members.length
-          ? members.map(p => `
+          ? members.map(p => {
+              const badgeTag = p.matches === 0
+                ? `<span class="tag mono" style="font-size:10px; padding:1px 5px; color:var(--amber); border-color:#78350f;">YENİ${p.faceitLevel ? ' · L' + p.faceitLevel : ''}</span>`
+                : (p.faceitLevel ? `<span class="tag mono" style="font-size:10px; padding:1px 5px; color:var(--muted);">L${p.faceitLevel}</span>` : "");
+              const isZero = p.matches === 0;
+              return `
               <div class="tier-player-card" onclick="openPlayerProfile('${escJs(p.name)}')">
                 <div class="tier-player-top">
                   <div class="tier-player-id">
                     ${p.avatar ? `<img src="${esc(p.avatar)}" class="avatar-sm" alt="" onerror="this.style.display='none'" />` : ""}
                     <span style="font-weight:700; font-size:13px;">${esc(p.name)}</span>
+                    ${badgeTag}
                     ${p.title ? `<span class="c-amber" style="font-size:11px; font-weight:600;">— ${esc(p.title)}</span>` : ""}
                   </div>
                   <div class="tier-player-stats mono">
                     <span>Puan: <strong style="color:var(--text);">${p.gameplayScore}</strong></span>
-                    <span>Rating: <strong class="${p.avgRating >= 1.15 ? 'c-pos' : (p.avgRating < 0.85 ? 'c-neg' : '')}">${p.avgRating.toFixed(2)}</strong></span>
-                    <span>ADR: <strong>${p.avgAdr.toFixed(1)}</strong></span>
-                    <span>KAST: <strong>${p.avgKast.toFixed(0)}%</strong></span>
-                    <span>TTK: <span class="c-muted">${p.avgTtk.toFixed(2)}s</span></span>
-                    <span>Util: <span class="c-muted">${p.avgUtil.toFixed(0)}</span></span>
+                    <span>Rating: <strong class="${!isZero && p.avgRating >= 1.15 ? 'c-pos' : (!isZero && p.avgRating < 0.85 ? 'c-neg' : 'c-muted')}">${isZero ? '-' : p.avgRating.toFixed(2)}</strong></span>
+                    <span>ADR: <strong>${isZero ? '-' : p.avgAdr.toFixed(1)}</strong></span>
+                    <span>KAST: <strong>${isZero ? '-' : p.avgKast.toFixed(0) + '%'}</strong></span>
+                    <span>TTK: <span class="c-muted">${isZero ? '-' : p.avgTtk.toFixed(2) + 's'}</span></span>
+                    <span>Util: <span class="c-muted">${isZero ? '-' : p.avgUtil.toFixed(0)}</span></span>
                     <span class="c-muted">(${p.matches}M)</span>
                   </div>
                 </div>
                 ${p.roast ? `<div class="tier-player-roast">${esc(p.roast)}</div>` : ""}
               </div>
-            `).join("")
+            `;
+            }).join("")
           : `<div class="c-muted" style="font-size:11px; padding:4px 6px;">Bu ligde oyuncu yok.</div>`;
 
         return `
@@ -1477,9 +1649,15 @@
       });
 
       tbody.innerHTML = list.map(p => {
+        const isZero = p.matches === 0;
         const dCls = p.lastDelta > 0 ? "c-pos" : (p.lastDelta < 0 ? "c-neg" : "c-muted");
-        const dTxt = p.lastDelta > 0 ? `+${p.lastDelta}` : `${p.lastDelta}`;
-        const formHtml = p.form.slice(-5).map(f => `<span class="form-pill form-${f} mono">${f}</span>`).join(" ");
+        const dTxt = isZero ? "-" : (p.lastDelta > 0 ? `+${p.lastDelta}` : `${p.lastDelta}`);
+        const formHtml = isZero
+          ? `<span class="c-muted mono" style="font-size:11px;">-</span>`
+          : p.form.slice(-5).map(f => `<span class="form-pill form-${f} mono">${f}</span>`).join(" ");
+        const badgeTag = isZero
+          ? `<span class="tag mono" style="font-size:10px; padding:0 4px; color:var(--amber); border-color:#78350f;">YENİ${p.faceitLevel ? ' · L' + p.faceitLevel : ''}</span>`
+          : (p.faceitLevel ? `<span class="tag mono" style="font-size:10px; padding:0 4px; color:var(--muted);">L${p.faceitLevel}</span>` : "");
 
         return `
           <tr style="cursor:pointer;" onclick="openPlayerProfile('${escJs(p.name)}')">
@@ -1488,19 +1666,20 @@
               <div class="flex-row" style="gap:6px;">
                 ${p.avatar ? `<img src="${esc(p.avatar)}" class="avatar-sm" alt="" onerror="this.style.display='none'" />` : ""}
                 <strong style="color:var(--text);">${esc(p.name)}</strong>
+                ${badgeTag}
               </div>
             </td>
             <td class="mono num" style="font-weight:800; font-size:13px;">${p.elo}</td>
             <td class="mono num ${dCls}" style="font-weight:700;">${dTxt}</td>
             <td class="mono num c-muted">${p.peakElo}</td>
             <td class="mono num">${p.matches} <span class="c-muted">(${p.wins}-${p.losses})</span></td>
-            <td class="mono num">${p.winrate.toFixed(0)}%</td>
+            <td class="mono num">${isZero ? '-' : p.winrate.toFixed(0) + '%'}</td>
             <td>
               <span class="tier-badge tier-${p.tier}">${p.tier}</span>
               <span class="mono c-muted" style="font-size:11px; margin-left:4px;">${p.gameplayScore}</span>
             </td>
-            <td class="mono num ${p.avgRating >= 1.15 ? 'c-pos' : (p.avgRating < 0.85 ? 'c-neg' : '')}" style="font-weight:700;">${p.avgRating.toFixed(2)}</td>
-            <td class="mono num">${p.avgAdr.toFixed(1)}</td>
+            <td class="mono num ${!isZero && p.avgRating >= 1.15 ? 'c-pos' : (!isZero && p.avgRating < 0.85 ? 'c-neg' : 'c-muted')}" style="font-weight:700;">${isZero ? '-' : p.avgRating.toFixed(2)}</td>
+            <td class="mono num">${isZero ? '-' : p.avgAdr.toFixed(1)}</td>
             <td><div class="flex-row" style="gap:3px;">${formHtml}</div></td>
           </tr>
         `;
@@ -1572,12 +1751,18 @@
       `).join("");
 
       const p = computed.players[ui.selectedProfile];
+      const isZero = p.matches === 0;
       const strHtml = p.strengths.length
         ? p.strengths.map(s => `<span class="tag tag-good">${esc(s)}</span>`).join(" ")
         : `<span class="c-muted" style="font-size:11px;">Belirgin öne çıkan yok.</span>`;
       const weakHtml = p.weaknesses.length
         ? p.weaknesses.map(w => `<span class="tag tag-bad">${esc(w)}</span>`).join(" ")
         : `<span class="c-muted" style="font-size:11px;">Belirgin zaaf tespit edilmedi.</span>`;
+      const calibBadge = p.faceitLevel
+        ? (p.matches < 5
+            ? `<span class="tag mono" style="color:var(--amber); border-color:#78350f;">FACEIT L${p.faceitLevel} · Kalibrasyon ${p.matches}/5</span>`
+            : `<span class="tag mono" style="color:var(--muted);">FACEIT L${p.faceitLevel}</span>`)
+        : "";
 
       detail.innerHTML = `
         <!-- Profile Header -->
@@ -1589,6 +1774,7 @@
                 <div class="flex-row" style="gap:8px;">
                   <span class="tier-badge tier-${p.tier}" style="font-size:13px; padding:2px 7px;">${p.tier} TIER</span>
                   <strong style="font-size:18px;">${esc(p.name)}</strong>
+                  ${calibBadge}
                 </div>
                 <div class="mono c-muted" style="font-size:11px; margin-top:4px;">
                   Steam PlayerID: ${esc(p.playerIdsArr.join(", ") || "-")}
@@ -1599,12 +1785,12 @@
               <div class="stat-box"><div class="stat-box-label">Oynanış Puanı</div><div class="stat-box-val mono">${p.gameplayScore} / 100</div></div>
               <div class="stat-box"><div class="stat-box-label">Elo (#${p.eloRank})</div><div class="stat-box-val mono c-amber">${p.elo}</div></div>
               <div class="stat-box"><div class="stat-box-label">Maç / W-L</div><div class="stat-box-val mono">${p.matches} (${p.wins}-${p.losses})</div></div>
-              <div class="stat-box"><div class="stat-box-label">Winrate</div><div class="stat-box-val mono">${p.winrate.toFixed(0)}%</div></div>
+              <div class="stat-box"><div class="stat-box-label">Winrate</div><div class="stat-box-val mono">${isZero ? '-' : p.winrate.toFixed(0) + '%'}</div></div>
             </div>
           </div>
         </div>
 
-        <!-- Strengths / Weaknesses + Custom Roast Editor -->
+        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
         <div class="grid-2">
           <div class="panel">
             <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
@@ -1622,21 +1808,92 @@
 
           <div class="panel">
             <div class="panel-header">
-              <span>Özel Lakap &amp; Tierlist Yorumu / Roast</span>
-              <span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>
+              <span>${isAdmin ? "Özel Lakap, FACEIT &amp; Tierlist Yorumu" : "Lakap &amp; Tierlist Yorumu"}</span>
+              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
             </div>
             <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
+              ${isAdmin ? `
+                <div class="grid-2" style="gap:8px;">
+                  <div>
+                    <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
+                    <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru..." style="width:100%;" />
+                  </div>
+                  <div>
+                    <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">FACEIT Seviyesi</label>
+                    <select id="prof-faceit-input" style="width:100%;">${getFaceitOptionsHtml(p.faceitLevel, "Yok / Belirsiz")}</select>
+                  </div>
+                </div>
+                <div>
+                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
+                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
+                </div>
+                <div class="flex-between">
+                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
+                  ${isZero ? `<button class="btn btn-danger btn-sm" onclick="deleteRosterPlayer('${escJs(p.name)}')">0 Maç Oyuncuyu Sil</button>` : ""}
+                </div>
+              ` : `
+                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
+                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
+              `}
+            </div>
+          </div>
+        </div>
+
+        <!-- 3 Detailed Stat Blocks -->
+        <div class="grid-3">
+          <div class="panel">
+            <div class="panel-header">Main İstatistikler</div>
+            <div class="panel-body grid-2" style="gap:6px;">
+              <div class="stat-box"><div class="stat-box-label">Ort. Rating 2.1</div><div class="stat-box-val mono">${isZero ? '-' : p.avgRating.toFixed(2)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">K/D Oranı</div><div class="stat-box-val mono">${isZero ? '-' : p.kd.toFixed(2)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Ort. ADR</div><div class="stat-box-val mono">${isZero ? '-' : p.avgAdr.toFixed(1)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">ADR Farkı</div><div class="stat-box-val mono ${!isZero && p.avgAdrDiff >= 0 ? 'c-pos' : (!isZero ? 'c-neg' : 'c-muted')}">${isZero ? '-' : ((p.avgAdrDiff >= 0 ? '+' : '') + p.avgAdrDiff.toFixed(1))}</div></div>
+              <div class="stat-box"><div class="stat-box-label">KAST%</div><div class="stat-box-val mono">${isZero ? '-' : p.avgKast.toFixed(1) + '%'}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Open / Trade</div><div class="stat-box-val mono">${isZero ? '-' : p.sumOpen + ' / ' + p.sumTrade}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Clutch / MVP</div><div class="stat-box-val mono">${isZero ? '-' : p.sumClutch + ' / ' + p.sumMvp}</div></div>
+              <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${isZero ? '-' : p.sum3k + ' / ' + p.sum4k + ' / ' + p.sum5k}</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
+        <div class="grid-2">
+          <div class="panel">
+            <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
               <div>
-                <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
-                <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
+                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Güçlü Yanlar</div>
+                <div class="flex-row" style="gap:5px;">${strHtml}</div>
               </div>
-              <div>
-                <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
-                <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
+              <div style="border-top:1px solid var(--border); padding-top:8px;">
+                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Zayıf Yanlar</div>
+                <div class="flex-row" style="gap:5px;">${weakHtml}</div>
               </div>
-              <div>
-                <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
-              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <span>${isAdmin ? "Özel Lakap &amp; Tierlist Yorumu / Roast" : "Lakap &amp; Tierlist Yorumu"}</span>
+              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
+            </div>
+            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
+              ${isAdmin ? `
+                <div>
+                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
+                  <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
+                </div>
+                <div>
+                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
+                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
+                </div>
+                <div>
+                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
+                </div>
+              ` : `
+                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
+                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
+              `}
             </div>
           </div>
         </div>
@@ -1672,12 +1929,12 @@
           <div class="panel">
             <div class="panel-header">Utility &amp; Hatalar</div>
             <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Ort. Bomba Hasarı</div><div class="stat-box-val mono">${p.avgUtil.toFixed(0)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. Kör Etme</div><div class="stat-box-val mono">${p.avgFlashed.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. Smoke</div><div class="stat-box-val mono">${p.avgSmokes.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Flaş Asist</div><div class="stat-box-val mono">${p.sumFlashAssists}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Takım Kör Etme</div><div class="stat-box-val mono ${p.sumTeamFlashed > 0 ? 'c-neg' : ''}">${p.sumTeamFlashed}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Kendini Kör / Boş Ölüm</div><div class="stat-box-val mono">${p.sumSelfFlashed} / ${p.sumNonImpactDeaths}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Ort. Bomba Hasarı</div><div class="stat-box-val mono">${isZero ? '-' : p.avgUtil.toFixed(0)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Ort. Kör Etme</div><div class="stat-box-val mono">${isZero ? '-' : p.avgFlashed.toFixed(1)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Ort. Smoke</div><div class="stat-box-val mono">${isZero ? '-' : p.avgSmokes.toFixed(1)}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Flaş Asist</div><div class="stat-box-val mono">${isZero ? '-' : p.sumFlashAssists}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Takım Kör Etme</div><div class="stat-box-val mono ${p.sumTeamFlashed > 0 ? 'c-neg' : ''}">${isZero ? '-' : p.sumTeamFlashed}</div></div>
+              <div class="stat-box"><div class="stat-box-label">Kendini Kör / Boş Ölüm</div><div class="stat-box-val mono">${isZero ? '-' : p.sumSelfFlashed + ' / ' + p.sumNonImpactDeaths}</div></div>
             </div>
           </div>
         </div>
@@ -1750,14 +2007,38 @@
     }
 
     function saveProfileMeta(name) {
-      const title = document.getElementById("prof-title-input").value.trim();
-      const roast = document.getElementById("prof-roast-input").value.trim();
+      if (!isAdmin) return;
+      const titleEl = document.getElementById("prof-title-input");
+      const roastEl = document.getElementById("prof-roast-input");
+      const faceitEl = document.getElementById("prof-faceit-input");
+      if (!titleEl || !roastEl) return;
+      const title = titleEl.value.trim();
+      const roast = roastEl.value.trim();
+      const flVal = faceitEl && faceitEl.value ? Number(faceitEl.value) : null;
       const existing = state.playerMeta[name] || {};
-      state.playerMeta[name] = { ...existing, title, roast };
+      state.playerMeta[name] = { ...existing, title, roast, faceitLevel: flVal };
       saveState();
       recomputeAll();
       renderAll();
-      showStatus(`${name} profil yorumu kaydedildi.`);
+      showStatus(`${name} profil bilgileri kaydedildi.`);
+    }
+
+    function deleteRosterPlayer(name) {
+      if (!isAdmin) return;
+      const p = computed.players[name];
+      if (p && p.matches > 0) {
+        return showStatus("Maç kaydı olan oyuncu silinemez.", true);
+      }
+      if (state.playerMeta[name]) {
+        delete state.playerMeta[name];
+      }
+      ui.mmSelected.delete(name);
+      ui.mmRules = ui.mmRules.filter(r => r.p1 !== name && r.p2 !== name);
+      if (ui.selectedProfile === name) ui.selectedProfile = null;
+      saveState();
+      recomputeAll();
+      renderAll();
+      showStatus(`${name} (0 maç) listeden kaldırıldı.`);
     }
 
     // =========================================================================
@@ -1781,15 +2062,21 @@
       grid.innerHTML = list.map(p => {
         const sel = ui.mmSelected.has(p.name);
         const val = ui.mmMode === "elo" ? p.elo : p.gameplayScore;
+        const isZero = p.matches === 0;
+        const metaTag = isZero
+          ? `<span class="mono" style="font-size:10px; color:var(--amber);">[0M${p.faceitLevel ? '·L' + p.faceitLevel : ''}]</span>`
+          : (p.faceitLevel ? `<span class="mono c-muted" style="font-size:10px;">[L${p.faceitLevel}]</span>` : "");
         return `
           <label class="mm-player-item ${sel ? 'selected' : ''}">
-            <span class="flex-row" style="gap:6px; min-width:0;">
+            <span class="flex-row" style="gap:5px; min-width:0;">
               <input type="checkbox" ${sel ? 'checked' : ''} onchange="toggleMM('${escJs(p.name)}')" />
               <span style="overflow:hidden; text-overflow:ellipsis;">${esc(p.name)}</span>
+              ${metaTag}
             </span>
             <span class="flex-row" style="gap:4px;">
               <span class="tier-badge tier-${p.tier}" style="font-size:10px; padding:0 4px;">${p.tier}</span>
               <span class="mono c-muted" style="font-size:11px;">${val}</span>
+              ${isAdmin && isZero ? `<button type="button" class="btn btn-sm" style="padding:0 4px; font-size:10px; line-height:1.3;" onclick="event.preventDefault(); event.stopPropagation(); deleteRosterPlayer('${escJs(p.name)}')">x</button>` : ""}
             </span>
           </label>
         `;
@@ -2010,6 +2297,11 @@
                 ` : ""}
               </div>
             </td>
+            <td>
+              <select style="width:92px; padding:3px 4px; font-size:11px;" onchange="updatePendingFaceit('${team}', ${idx}, this.value)">
+                ${getFaceitOptionsHtml(p.faceitLevel, "Yok")}
+              </select>
+            </td>
             <td class="mono num">${p.k}-${p.d}-${p.a}</td>
             <td class="mono num">${p.adr}</td>
             <td class="mono num ${p.adrDiff >= 0 ? 'c-pos' : 'c-neg'}">${p.adrDiff >= 0 ? '+' : ''}${p.adrDiff}</td>
@@ -2027,14 +2319,33 @@
     function updatePendingProfile(team, idx, val) {
       if (!ui.pendingMatch) return;
       const arr = team === "A" ? ui.pendingMatch.teamA : ui.pendingMatch.teamB;
-      if (arr[idx]) arr[idx].profileName = val.trim() || arr[idx].scopeName;
+      if (arr[idx]) {
+        const nextName = val.trim() || arr[idx].scopeName;
+        arr[idx].profileName = nextName;
+        const meta = state.playerMeta[nextName];
+        if (meta && meta.faceitLevel) {
+          arr[idx].faceitLevel = Number(meta.faceitLevel);
+          renderScopePreview();
+        }
+      }
+    }
+
+    function updatePendingFaceit(team, idx, val) {
+      if (!ui.pendingMatch) return;
+      const arr = team === "A" ? ui.pendingMatch.teamA : ui.pendingMatch.teamB;
+      if (arr[idx]) {
+        arr[idx].faceitLevel = val ? Number(val) : null;
+      }
     }
 
     function togglePendingBaran(team, idx, checked) {
       if (!ui.pendingMatch) return;
       const arr = team === "A" ? ui.pendingMatch.teamA : ui.pendingMatch.teamB;
       if (arr[idx]) {
-        arr[idx].profileName = checked ? "Baran" : "enma";
+        const nextName = checked ? "Baran" : "enma";
+        arr[idx].profileName = nextName;
+        const meta = state.playerMeta[nextName];
+        arr[idx].faceitLevel = (meta && meta.faceitLevel) ? Number(meta.faceitLevel) : null;
         renderScopePreview();
       }
     }
@@ -2107,12 +2418,12 @@
                 <span class="mono c-muted" style="font-size:11px;">T1 (${m.avgA}) vs T2 (${m.avgB})</span>
               </div>
               <div class="flex-row" onclick="event.stopPropagation()">
-                ${delConfirm ? `
+                ${isAdmin ? (delConfirm ? `
                   <button class="btn btn-sm btn-danger" onclick="deleteMatch('${escJs(m.matchId)}')">Silmeyi Onayla</button>
                   <button class="btn btn-sm" onclick="cancelDeleteMatch()">İptal</button>
                 ` : `
                   <button class="btn btn-sm" onclick="askDeleteMatch('${escJs(m.matchId)}')">Sil</button>
-                `}
+                `) : ""}
               </div>
             </div>
             ${exp ? `
@@ -2142,6 +2453,7 @@
     }
 
     function deleteMatch(id) {
+      if (!isAdmin) return;
       state.matches = state.matches.filter(m => String(m.matchId) !== String(id));
       ui.confirmDeleteId = null;
       saveState();
@@ -2174,6 +2486,7 @@
     }
 
     function removeAlias(pid) {
+      if (!isAdmin) return;
       delete state.idAliasMap[pid];
       saveState();
       renderSettings();
@@ -2188,6 +2501,25 @@
       renderMatchHistory();
       renderSettings();
     }
+
+    // Expose inline event handlers explicitly on window
+    window.openPlayerProfile = openPlayerProfile;
+    window.selectProfile = selectProfile;
+    window.setProfileChart = setProfileChart;
+    window.saveProfileMeta = saveProfileMeta;
+    window.deleteRosterPlayer = deleteRosterPlayer;
+    window.toggleMM = toggleMM;
+    window.removeRule = removeRule;
+    window.copyMatchup = copyMatchup;
+    window.toggleMapBan = toggleMapBan;
+    window.updatePendingProfile = updatePendingProfile;
+    window.updatePendingFaceit = updatePendingFaceit;
+    window.togglePendingBaran = togglePendingBaran;
+    window.toggleMatchExpand = toggleMatchExpand;
+    window.askDeleteMatch = askDeleteMatch;
+    window.cancelDeleteMatch = cancelDeleteMatch;
+    window.deleteMatch = deleteMatch;
+    window.removeAlias = removeAlias;
 
     // =========================================================================
     // 9. EVENT LISTENERS
@@ -2222,6 +2554,29 @@
       });
 
       // Matchmaker controls
+      document.getElementById("mm-add-new-btn").addEventListener("click", () => {
+        const nameEl = document.getElementById("mm-new-name");
+        const faceitEl = document.getElementById("mm-new-faceit");
+        const name = nameEl.value.trim();
+        if (!name) return showStatus("Oyuncu nicki girin.", true);
+        const flVal = faceitEl.value ? Number(faceitEl.value) : null;
+        const existing = state.playerMeta[name] || {};
+        state.playerMeta[name] = {
+          ...existing,
+          isRoster: true,
+          faceitLevel: flVal
+        };
+        nameEl.value = "";
+        faceitEl.value = "";
+        saveState();
+        recomputeAll();
+        if (ui.mmSelected.size < 10) {
+          ui.mmSelected.add(name);
+        }
+        renderAll();
+        showStatus(`${name} (1000 Elo${flVal ? ' · FACEIT L' + flVal : ''}) eklendi.`);
+      });
+
       document.getElementById("mm-select-top10").addEventListener("click", () => {
         const list = ui.mmMode === "elo" ? computed.listByElo : computed.listByGameplay;
         ui.mmSelected = new Set(list.slice(0, 10).map(p => p.name));
@@ -2290,15 +2645,18 @@
       });
 
       document.getElementById("btn-commit-scope").addEventListener("click", () => {
-        if (!ui.pendingMatch) return;
+        if (!isAdmin || !ui.pendingMatch) return;
         const m = ui.pendingMatch;
         m.label = document.getElementById("prev-match-label").value.trim() || m.label;
 
-        // Save persistent avatar & non-enma/Baran alias mappings
         [...m.teamA, ...m.teamB].forEach(pl => {
-          if (pl.avatar) {
-            state.playerMeta[pl.profileName] = Object.assign({}, state.playerMeta[pl.profileName], { avatar: pl.avatar });
+          const prev = state.playerMeta[pl.profileName] || {};
+          const nextMeta = Object.assign({}, prev);
+          if (pl.avatar) nextMeta.avatar = pl.avatar;
+          if (pl.faceitLevel >= 1 && pl.faceitLevel <= 10) {
+            nextMeta.faceitLevel = Number(pl.faceitLevel);
           }
+          state.playerMeta[pl.profileName] = nextMeta;
           if (pl.playerId && pl.playerId !== "1578319055") {
             state.idAliasMap[pl.playerId] = pl.profileName;
           }
@@ -2317,6 +2675,7 @@
 
       // Settings save
       document.getElementById("btn-save-settings").addEventListener("click", () => {
+        if (!isAdmin) return;
         state.settings.kFactor = Number(document.getElementById("cfg-kfactor").value) || 28;
         state.settings.perfModWeight = Number(document.getElementById("cfg-perfmod").value);
         state.settings.tiers = {
@@ -2333,14 +2692,17 @@
       });
 
       // Backup Export / Import
-      document.getElementById("btn-export-backup").addEventListener("click", () => {
-        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = "cs2-5v5-lig-yedek.json";
-        a.click();
-        URL.revokeObjectURL(url);
+      document.getElementById("btn-export-backup").addEventListener("click", exportDataJson);
+      document.getElementById("btn-header-export").addEventListener("click", exportDataJson);
+
+      document.getElementById("btn-pull-live-json").addEventListener("click", async () => {
+        const live = await fetchLiveDataJson();
+        if (!live) return showStatus("./data.json bulunamadı veya yerel/önizleme modundasınız.", true);
+        applyImportedState(live);
+        saveState();
+        recomputeAll();
+        renderAll();
+        showStatus(`Canlı data.json çekildi (${state.matches.length} maç).`);
       });
 
       document.getElementById("input-import-backup").addEventListener("change", e => {
@@ -2351,10 +2713,7 @@
           try {
             const parsed = JSON.parse(ev.target.result);
             if (!Array.isArray(parsed.matches)) throw new Error("Geçersiz yedek dosyası.");
-            state.matches = parsed.matches;
-            state.playerMeta = parsed.playerMeta || {};
-            state.idAliasMap = Object.assign({}, DEFAULT_ID_ALIASES, parsed.idAliasMap || {});
-            if (parsed.settings) state.settings = Object.assign({}, DEFAULT_SETTINGS, parsed.settings);
+            applyImportedState(parsed);
             saveState();
             recomputeAll();
             renderAll();
@@ -2399,11 +2758,30 @@
       });
     }
 
-    // Boot
+    // =========================================================================
+    // 10. SYNCHRONOUS BOOT + SAFE ASYNC ./data.json SYNC
+    // =========================================================================
     loadState();
     recomputeAll();
     initEvents();
+    applyRoleUI();
     renderAll();
+
+    // Sync ./data.json asynchronously only on live http/https hosts (e.g. GitHub Pages)
+    (async function syncLiveData() {
+      const liveData = await fetchLiveDataJson();
+      if (!liveData) return;
+      if (!isAdmin) {
+        applyImportedState(liveData);
+        recomputeAll();
+        renderAll();
+      } else if (state.matches.length === 0) {
+        applyImportedState(liveData);
+        saveState();
+        recomputeAll();
+        renderAll();
+      }
+    })();
   </script>
 </body>
 </html>
