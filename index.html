@@ -1728,300 +1728,212 @@
     }
 
     function renderProfiles() {
-      const selBar = document.getElementById("profile-selector-bar");
-      const detail = document.getElementById("profile-detail-container");
-      const list = ui.profileSort === "elo" ? computed.listByElo : computed.listByGameplay;
+  const selBar = document.getElementById("profile-selector-bar");
+  const detail = document.getElementById("profile-detail-container");
+  const list = ui.profileSort === "elo" ? computed.listByElo : computed.listByGameplay;
 
-      if (!list.length) {
-        selBar.innerHTML = `<span class="c-muted" style="font-size:12px;">Henüz oyuncu yok.</span>`;
-        detail.innerHTML = `<div class="panel"><div class="empty-state">Maç eklendikten sonra oyuncu profilleri burada oluşacaktır.</div></div>`;
-        return;
-      }
+  if (!list.length) {
+    selBar.innerHTML = `<span class="c-muted" style="font-size:12px;">Henüz oyuncu yok.</span>`;
+    detail.innerHTML = `<div class="panel"><div class="empty-state">Maç eklendikten sonra oyuncu profilleri burada oluşacaktır.</div></div>`;
+    return;
+  }
 
-      if (!ui.selectedProfile || !computed.players[ui.selectedProfile]) {
-        ui.selectedProfile = list[0].name;
-      }
+  if (!ui.selectedProfile || !computed.players[ui.selectedProfile]) {
+    ui.selectedProfile = list[0].name;
+  }
 
-      selBar.innerHTML = list.map(p => `
-        <button class="btn btn-sm ${p.name === ui.selectedProfile ? 'btn-primary' : ''}" onclick="selectProfile('${escJs(p.name)}')">
-          <span class="tier-badge tier-${p.tier}" style="font-size:10px; padding:0 4px; min-width:16px;">${p.tier}</span>
-          <span>${esc(p.name)}</span>
-          <span class="mono" style="opacity:0.8; font-size:10px;">${ui.profileSort === 'elo' ? p.elo : p.gameplayScore}</span>
-        </button>
-      `).join("");
+  selBar.innerHTML = list.map(p => `
+    <button class="btn btn-sm ${p.name === ui.selectedProfile ? 'btn-primary' : ''}" onclick="selectProfile('${escJs(p.name)}')">
+      <span class="tier-badge tier-${p.tier}" style="font-size:10px; padding:0 4px; min-width:16px;">${p.tier}</span>
+      <span>${esc(p.name)}</span>
+      <span class="mono" style="opacity:0.8; font-size:10px;">${ui.profileSort === 'elo' ? p.elo : p.gameplayScore}</span>
+    </button>
+  `).join("");
 
-      const p = computed.players[ui.selectedProfile];
-      const isZero = p.matches === 0;
-      const strHtml = p.strengths.length
-        ? p.strengths.map(s => `<span class="tag tag-good">${esc(s)}</span>`).join(" ")
-        : `<span class="c-muted" style="font-size:11px;">Belirgin öne çıkan yok.</span>`;
-      const weakHtml = p.weaknesses.length
-        ? p.weaknesses.map(w => `<span class="tag tag-bad">${esc(w)}</span>`).join(" ")
-        : `<span class="c-muted" style="font-size:11px;">Belirgin zaaf tespit edilmedi.</span>`;
-      const calibBadge = p.faceitLevel
-        ? (p.matches < 5
-            ? `<span class="tag mono" style="color:var(--amber); border-color:#78350f;">FACEIT L${p.faceitLevel} · Kalibrasyon ${p.matches}/5</span>`
-            : `<span class="tag mono" style="color:var(--muted);">FACEIT L${p.faceitLevel}</span>`)
-        : "";
+  const p = computed.players[ui.selectedProfile];
+  const strHtml = p.strengths.length
+    ? p.strengths.map(s => `<span class="tag tag-good">${esc(s)}</span>`).join(" ")
+    : `<span class="c-muted" style="font-size:11px;">Belirgin öne çıkan yok.</span>`;
+  const weakHtml = p.weaknesses.length
+    ? p.weaknesses.map(w => `<span class="tag tag-bad">${esc(w)}</span>`).join(" ")
+    : `<span class="c-muted" style="font-size:11px;">Belirgin zaaf tespit edilmedi.</span>`;
 
-      detail.innerHTML = `
-        <!-- Profile Header -->
-        <div class="panel">
-          <div class="panel-body flex-between">
-            <div class="flex-row" style="gap:12px;">
-              ${p.avatar ? `<img src="${esc(p.avatar)}" class="avatar-lg" alt="" onerror="this.style.display='none'" />` : ""}
-              <div>
-                <div class="flex-row" style="gap:8px;">
-                  <span class="tier-badge tier-${p.tier}" style="font-size:13px; padding:2px 7px;">${p.tier} TIER</span>
-                  <strong style="font-size:18px;">${esc(p.name)}</strong>
-                  ${calibBadge}
-                </div>
-                <div class="mono c-muted" style="font-size:11px; margin-top:4px;">
-                  Steam PlayerID: ${esc(p.playerIdsArr.join(", ") || "-")}
-                </div>
-              </div>
+  detail.innerHTML = `
+    <div class="panel">
+      <div class="panel-body flex-between">
+        <div class="flex-row" style="gap:12px;">
+          ${p.avatar ? `<img src="${esc(p.avatar)}" class="avatar-lg" alt="" onerror="this.style.display='none'" />` : ""}
+          <div>
+            <div class="flex-row" style="gap:8px;">
+              <span class="tier-badge tier-${p.tier}" style="font-size:13px; padding:2px 7px;">${p.tier} TIER</span>
+              <strong style="font-size:18px;">${esc(p.name)}</strong>
             </div>
-            <div class="flex-row" style="gap:10px;">
-              <div class="stat-box"><div class="stat-box-label">Oynanış Puanı</div><div class="stat-box-val mono">${p.gameplayScore} / 100</div></div>
-              <div class="stat-box"><div class="stat-box-label">Elo (#${p.eloRank})</div><div class="stat-box-val mono c-amber">${p.elo}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Maç / W-L</div><div class="stat-box-val mono">${p.matches} (${p.wins}-${p.losses})</div></div>
-              <div class="stat-box"><div class="stat-box-label">Winrate</div><div class="stat-box-val mono">${isZero ? '-' : p.winrate.toFixed(0) + '%'}</div></div>
+            <div class="mono c-muted" style="font-size:11px; margin-top:4px;">
+              Steam PlayerID: ${esc(p.playerIdsArr.join(", ") || "-")}
             </div>
           </div>
         </div>
+        <div class="flex-row" style="gap:10px;">
+          <div class="stat-box"><div class="stat-box-label">Oynanış Puanı</div><div class="stat-box-val mono">${p.gameplayScore} / 100</div></div>
+          <div class="stat-box"><div class="stat-box-label">Elo (#${p.eloRank})</div><div class="stat-box-val mono c-amber">${p.elo}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Maç / W-L</div><div class="stat-box-val mono">${p.matches} (${p.wins}-${p.losses})</div></div>
+          <div class="stat-box"><div class="stat-box-label">Winrate</div><div class="stat-box-val mono">${p.winrate.toFixed(0)}%</div></div>
+        </div>
+      </div>
+    </div>
 
-        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
-              <div>
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Güçlü Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${strHtml}</div>
-              </div>
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Zayıf Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${weakHtml}</div>
-              </div>
-            </div>
+    <div class="grid-2">
+      <div class="panel">
+        <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
+        <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
+          <div>
+            <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Güçlü Yanlar</div>
+            <div class="flex-row" style="gap:5px;">${strHtml}</div>
           </div>
-
-          <div class="panel">
-            <div class="panel-header">
-              <span>${isAdmin ? "Özel Lakap, FACEIT &amp; Tierlist Yorumu" : "Lakap &amp; Tierlist Yorumu"}</span>
-              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
-            </div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
-              ${isAdmin ? `
-                <div class="grid-2" style="gap:8px;">
-                  <div>
-                    <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
-                    <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru..." style="width:100%;" />
-                  </div>
-                  <div>
-                    <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">FACEIT Seviyesi</label>
-                    <select id="prof-faceit-input" style="width:100%;">${getFaceitOptionsHtml(p.faceitLevel, "Yok / Belirsiz")}</select>
-                  </div>
-                </div>
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
-                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
-                </div>
-                <div class="flex-between">
-                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
-                  ${isZero ? `<button class="btn btn-danger btn-sm" onclick="deleteRosterPlayer('${escJs(p.name)}')">0 Maç Oyuncuyu Sil</button>` : ""}
-                </div>
-              ` : `
-                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
-                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
-              `}
-            </div>
+          <div style="border-top:1px solid var(--border); padding-top:8px;">
+            <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Zayıf Yanlar</div>
+            <div class="flex-row" style="gap:5px;">${weakHtml}</div>
           </div>
         </div>
+      </div>
 
-        <!-- 3 Detailed Stat Blocks -->
-        <div class="grid-3">
-          <div class="panel">
-            <div class="panel-header">Main İstatistikler</div>
-            <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Ort. Rating 2.1</div><div class="stat-box-val mono">${isZero ? '-' : p.avgRating.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">K/D Oranı</div><div class="stat-box-val mono">${isZero ? '-' : p.kd.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. ADR</div><div class="stat-box-val mono">${isZero ? '-' : p.avgAdr.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">ADR Farkı</div><div class="stat-box-val mono ${!isZero && p.avgAdrDiff >= 0 ? 'c-pos' : (!isZero ? 'c-neg' : 'c-muted')}">${isZero ? '-' : ((p.avgAdrDiff >= 0 ? '+' : '') + p.avgAdrDiff.toFixed(1))}</div></div>
-              <div class="stat-box"><div class="stat-box-label">KAST%</div><div class="stat-box-val mono">${isZero ? '-' : p.avgKast.toFixed(1) + '%'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Open / Trade</div><div class="stat-box-val mono">${isZero ? '-' : p.sumOpen + ' / ' + p.sumTrade}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Clutch / MVP</div><div class="stat-box-val mono">${isZero ? '-' : p.sumClutch + ' / ' + p.sumMvp}</div></div>
-              <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${isZero ? '-' : p.sum3k + ' / ' + p.sum4k + ' / ' + p.sum5k}</div></div>
+      <div class="panel">
+        <div class="panel-header">
+          <span>Özel Lakap, FACEIT &amp; Tierlist Yorumu / Roast</span>
+          <span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>
+        </div>
+        <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
+          <div class="grid-2" style="gap:8px;">
+            <div>
+              <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
+              <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru..." style="width:100%;" />
             </div>
+            <div>
+              <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">FACEIT Seviyesi</label>
+              <select id="prof-faceit-select" style="width:100%;">
+                <option value="" ${!p.faceitLevel ? 'selected' : ''}>Yok / Belirsiz</option>
+                ${[1,2,3,4,5,6,7,8,9,10].map(lvl => `<option value="${lvl}" ${Number(p.faceitLevel) === lvl ? 'selected' : ''}>Level ${lvl}</option>`).join("")}
+              </select>
+            </div>
+          </div>
+          <div>
+            <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
+            <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
+          </div>
+          <div>
+            <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
           </div>
         </div>
+      </div>
+    </div>
 
-        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
-              <div>
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Güçlü Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${strHtml}</div>
-              </div>
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Zayıf Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${weakHtml}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-header">
-              <span>${isAdmin ? "Özel Lakap &amp; Tierlist Yorumu / Roast" : "Lakap &amp; Tierlist Yorumu"}</span>
-              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
-            </div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
-              ${isAdmin ? `
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
-                  <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
-                </div>
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
-                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
-                </div>
-                <div>
-                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
-                </div>
-              ` : `
-                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
-                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
-              `}
-            </div>
-          </div>
+    <div class="grid-3">
+      <div class="panel">
+        <div class="panel-header">Main İstatistikler</div>
+        <div class="panel-body grid-2" style="gap:6px;">
+          <div class="stat-box"><div class="stat-box-label">Ort. Rating 2.1</div><div class="stat-box-val mono">${p.avgRating.toFixed(2)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">K/D Oranı</div><div class="stat-box-val mono">${p.kd.toFixed(2)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Ort. ADR</div><div class="stat-box-val mono">${p.avgAdr.toFixed(1)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">ADR Farkı</div><div class="stat-box-val mono ${p.avgAdrDiff >= 0 ? 'c-pos' : 'c-neg'}">${p.avgAdrDiff >= 0 ? '+' : ''}${p.avgAdrDiff.toFixed(1)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">KAST%</div><div class="stat-box-val mono">${p.avgKast.toFixed(1)}%</div></div>
+          <div class="stat-box"><div class="stat-box-label">Open / Trade</div><div class="stat-box-val mono">${p.sumOpen} / ${p.sumTrade}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Clutch / MVP</div><div class="stat-box-val mono">${p.sumClutch} / ${p.sumMvp}</div></div>
+          <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${p.sum3k} / ${p.sum4k} / ${p.sum5k}</div></div>
         </div>
+      </div>
 
-        <!-- 3 Detailed Stat Blocks -->
-        <div class="grid-3">
-          <div class="panel">
-            <div class="panel-header">Main İstatistikler</div>
-            <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Ort. Rating 2.1</div><div class="stat-box-val mono">${p.avgRating.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">K/D Oranı</div><div class="stat-box-val mono">${p.kd.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. ADR</div><div class="stat-box-val mono">${p.avgAdr.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">ADR Farkı</div><div class="stat-box-val mono ${p.avgAdrDiff >= 0 ? 'c-pos' : 'c-neg'}">${p.avgAdrDiff >= 0 ? '+' : ''}${p.avgAdrDiff.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">KAST%</div><div class="stat-box-val mono">${p.avgKast.toFixed(1)}%</div></div>
-              <div class="stat-box"><div class="stat-box-label">Open / Trade</div><div class="stat-box-val mono">${p.sumOpen} / ${p.sumTrade}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Clutch / MVP</div><div class="stat-box-val mono">${p.sumClutch} / ${p.sumMvp}</div></div>
-              <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${p.sum3k} / ${p.sum4k} / ${p.sum5k}</div></div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-header">Aim &amp; Mekanik</div>
-            <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Rifle TTK</div><div class="stat-box-val mono">${p.countTtk ? p.avgTtk.toFixed(2) + 's' : '-'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Sniper Time</div><div class="stat-box-val mono">${p.avgSniper != null ? p.avgSniper.toFixed(2) + 's' : '-'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Rifle İsabet</div><div class="stat-box-val mono">${p.countAcc ? p.avgAcc.toFixed(0) + '%' : '-'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">İlk Mermi (FBA)</div><div class="stat-box-val mono">${p.countFba ? p.avgFba.toFixed(0) + '%' : '-'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Rifle HS%</div><div class="stat-box-val mono">${p.countRifleHs ? p.avgRifleHs.toFixed(0) + '%' : '-'}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Pistol HS%</div><div class="stat-box-val mono">${p.countPistolHs ? p.avgPistolHs.toFixed(0) + '%' : '-'}</div></div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-header">Utility &amp; Hatalar</div>
-            <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Ort. Bomba Hasarı</div><div class="stat-box-val mono">${isZero ? '-' : p.avgUtil.toFixed(0)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. Kör Etme</div><div class="stat-box-val mono">${isZero ? '-' : p.avgFlashed.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. Smoke</div><div class="stat-box-val mono">${isZero ? '-' : p.avgSmokes.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Flaş Asist</div><div class="stat-box-val mono">${isZero ? '-' : p.sumFlashAssists}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Takım Kör Etme</div><div class="stat-box-val mono ${p.sumTeamFlashed > 0 ? 'c-neg' : ''}">${isZero ? '-' : p.sumTeamFlashed}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Kendini Kör / Boş Ölüm</div><div class="stat-box-val mono">${isZero ? '-' : p.sumSelfFlashed + ' / ' + p.sumNonImpactDeaths}</div></div>
-            </div>
-          </div>
+      <div class="panel">
+        <div class="panel-header">Aim &amp; Mekanik</div>
+        <div class="panel-body grid-2" style="gap:6px;">
+          <div class="stat-box"><div class="stat-box-label">Rifle TTK</div><div class="stat-box-val mono">${p.countTtk ? p.avgTtk.toFixed(2) + 's' : '-'}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Sniper Time</div><div class="stat-box-val mono">${p.avgSniper != null ? p.avgSniper.toFixed(2) + 's' : '-'}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Rifle İsabet</div><div class="stat-box-val mono">${p.countAcc ? p.avgAcc.toFixed(0) + '%' : '-'}</div></div>
+          <div class="stat-box"><div class="stat-box-label">İlk Mermi (FBA)</div><div class="stat-box-val mono">${p.countFba ? p.avgFba.toFixed(0) + '%' : '-'}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Rifle HS%</div><div class="stat-box-val mono">${p.countRifleHs ? p.avgRifleHs.toFixed(0) + '%' : '-'}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Pistol HS%</div><div class="stat-box-val mono">${p.countPistolHs ? p.avgPistolHs.toFixed(0) + '%' : '-'}</div></div>
         </div>
+      </div>
 
-        <!-- SVG Chart -->
-        <div class="panel">
-          <div class="panel-header">
-            <span>Performans Geçmişi Grafiği</span>
-            <div class="flex-row">
-              <button class="btn btn-sm ${ui.profileChartMode === 'elo' ? 'btn-primary' : ''}" onclick="setProfileChart('elo')">Elo Geçmişi</button>
-              <button class="btn btn-sm ${ui.profileChartMode === 'rating' ? 'btn-primary' : ''}" onclick="setProfileChart('rating')">Rating Geçmişi</button>
-            </div>
-          </div>
-          <div class="panel-body">${renderProfileSvg(p.eloHistory, ui.profileChartMode)}</div>
+      <div class="panel">
+        <div class="panel-header">Utility &amp; Hatalar</div>
+        <div class="panel-body grid-2" style="gap:6px;">
+          <div class="stat-box"><div class="stat-box-label">Ort. Bomba Hasarı</div><div class="stat-box-val mono">${p.avgUtil.toFixed(0)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Ort. Kör Etme</div><div class="stat-box-val mono">${p.avgFlashed.toFixed(1)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Ort. Smoke</div><div class="stat-box-val mono">${p.avgSmokes.toFixed(1)}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Flaş Asist</div><div class="stat-box-val mono">${p.sumFlashAssists}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Takım Kör Etme</div><div class="stat-box-val mono ${p.sumTeamFlashed > 0 ? 'c-neg' : ''}">${p.sumTeamFlashed}</div></div>
+          <div class="stat-box"><div class="stat-box-label">Kendini Kör / Boş Ölüm</div><div class="stat-box-val mono">${p.sumSelfFlashed} / ${p.sumNonImpactDeaths}</div></div>
         </div>
+      </div>
+    </div>
 
-        <!-- Player Match History -->
-        <div class="panel">
-          <div class="panel-header">Oyuncunun Maç Geçmişi (${p.matches})</div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Maç</th>
-                  <th>Harita</th>
-                  <th>Skor</th>
-                  <th>Sonuç</th>
-                  <th class="num">K-D-A</th>
-                  <th class="num">ADR</th>
-                  <th class="num">ADR±</th>
-                  <th class="num">Rating</th>
-                  <th class="num">KAST%</th>
-                  <th class="num">TTK</th>
-                  <th class="num">Bomba</th>
-                  <th class="num">Elo ±</th>
-                </tr>
-              </thead>
-              <tbody>
-                ${[...p.matchLogs].reverse().map(m => `
-                  <tr>
-                    <td>${esc(m.label)}</td>
-                    <td>${esc(m.map)}</td>
-                    <td class="mono">${esc(m.score)}</td>
-                    <td class="mono ${m.won ? 'c-pos' : 'c-neg'}" style="font-weight:700;">${m.won ? 'WIN' : 'LOSS'}</td>
-                    <td class="mono num">${m.k}-${m.d}-${m.a}</td>
-                    <td class="mono num">${m.adr}</td>
-                    <td class="mono num ${m.adrDiff >= 0 ? 'c-pos' : 'c-neg'}">${m.adrDiff >= 0 ? '+' : ''}${m.adrDiff}</td>
-                    <td class="mono num" style="font-weight:700;">${m.rating.toFixed(2)}</td>
-                    <td class="mono num">${m.kast}%</td>
-                    <td class="mono num c-muted">${m.ttk != null ? m.ttk.toFixed(2) + 's' : '-'}</td>
-                    <td class="mono num c-muted">${m.utilDmg}</td>
-                    <td class="mono num ${m.eloDelta >= 0 ? 'c-pos' : 'c-neg'}" style="font-weight:700;">${m.eloDelta >= 0 ? '+' : ''}${m.eloDelta}</td>
-                  </tr>
-                `).join("")}
-              </tbody>
-            </table>
-          </div>
+    <div class="panel">
+      <div class="panel-header">
+        <span>Performans Geçmişi Grafiği</span>
+        <div class="flex-row">
+          <button class="btn btn-sm ${ui.profileChartMode === 'elo' ? 'btn-primary' : ''}" onclick="setProfileChart('elo')">Elo Geçmişi</button>
+          <button class="btn btn-sm ${ui.profileChartMode === 'rating' ? 'btn-primary' : ''}" onclick="setProfileChart('rating')">Rating Geçmişi</button>
         </div>
-      `;
-    }
+      </div>
+      <div class="panel-body">${renderProfileSvg(p.eloHistory, ui.profileChartMode)}</div>
+    </div>
 
-    function selectProfile(name) {
-      ui.selectedProfile = name;
-      renderProfiles();
-    }
+    <div class="panel">
+      <div class="panel-header">Oyuncunun Maç Geçmişi (${p.matches})</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Maç</th>
+              <th>Harita</th>
+              <th>Skor</th>
+              <th>Sonuç</th>
+              <th class="num">K-D-A</th>
+              <th class="num">ADR</th>
+              <th class="num">ADR±</th>
+              <th class="num">Rating</th>
+              <th class="num">KAST%</th>
+              <th class="num">TTK</th>
+              <th class="num">Bomba</th>
+              <th class="num">Elo ±</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${[...p.matchLogs].reverse().map(m => `
+              <tr>
+                <td>${esc(m.label)}</td>
+                <td>${esc(m.map)}</td>
+                <td class="mono">${esc(m.score)}</td>
+                <td class="mono ${m.won ? 'c-pos' : 'c-neg'}" style="font-weight:700;">${m.won ? 'WIN' : 'LOSS'}</td>
+                <td class="mono num">${m.k}-${m.d}-${m.a}</td>
+                <td class="mono num">${m.adr}</td>
+                <td class="mono num ${m.adrDiff >= 0 ? 'c-pos' : 'c-neg'}">${m.adrDiff >= 0 ? '+' : ''}${m.adrDiff}</td>
+                <td class="mono num" style="font-weight:700;">${p.rating ? p.rating.toFixed(2) : m.rating.toFixed(2)}</td>
+                <td class="mono num">${m.kast}%</td>
+                <td class="mono num c-muted">${m.ttk != null ? m.ttk.toFixed(2) + 's' : '-'}</td>
+                <td class="mono num c-muted">${m.utilDmg}</td>
+                <td class="mono num ${m.eloDelta >= 0 ? 'c-pos' : 'c-neg'}" style="font-weight:700;">${m.eloDelta >= 0 ? '+' : ''}${m.eloDelta}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
 
-    function setProfileChart(mode) {
-      ui.profileChartMode = mode;
-      renderProfiles();
-    }
-
-    function saveProfileMeta(name) {
-      if (!isAdmin) return;
-      const titleEl = document.getElementById("prof-title-input");
-      const roastEl = document.getElementById("prof-roast-input");
-      const faceitEl = document.getElementById("prof-faceit-input");
-      if (!titleEl || !roastEl) return;
-      const title = titleEl.value.trim();
-      const roast = roastEl.value.trim();
-      const flVal = faceitEl && faceitEl.value ? Number(faceitEl.value) : null;
-      const existing = state.playerMeta[name] || {};
-      state.playerMeta[name] = { ...existing, title, roast, faceitLevel: flVal };
-      saveState();
-      recomputeAll();
-      renderAll();
-      showStatus(`${name} profil bilgileri kaydedildi.`);
-    }
+function saveProfileMeta(name) {
+  const title = document.getElementById("prof-title-input").value.trim();
+  const faceitEl = document.getElementById("prof-faceit-select");
+  const faceitLevel = faceitEl && faceitEl.value ? Number(faceitEl.value) : null;
+  const roast = document.getElementById("prof-roast-input").value.trim();
+  const existing = state.playerMeta[name] || {};
+  state.playerMeta[name] = { ...existing, title, roast, faceitLevel };
+  saveState();
+  recomputeAll();
+  renderAll();
+  showStatus(`${name} profili kaydedildi.`);
+}
 
     function deleteRosterPlayer(name) {
       if (!isAdmin) return;
