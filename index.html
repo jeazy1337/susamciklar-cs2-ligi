@@ -1854,24 +1854,6 @@
               <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${isZero ? '-' : p.sum3k + ' / ' + p.sum4k + ' / ' + p.sum5k}</div></div>
             </div>
           </div>
-        </div>
-
-
-        <!-- 3 Detailed Stat Blocks -->
-        <div class="grid-3">
-          <div class="panel">
-            <div class="panel-header">Main İstatistikler</div>
-            <div class="panel-body grid-2" style="gap:6px;">
-              <div class="stat-box"><div class="stat-box-label">Ort. Rating 2.1</div><div class="stat-box-val mono">${p.avgRating.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">K/D Oranı</div><div class="stat-box-val mono">${p.kd.toFixed(2)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Ort. ADR</div><div class="stat-box-val mono">${p.avgAdr.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">ADR Farkı</div><div class="stat-box-val mono ${p.avgAdrDiff >= 0 ? 'c-pos' : 'c-neg'}">${p.avgAdrDiff >= 0 ? '+' : ''}${p.avgAdrDiff.toFixed(1)}</div></div>
-              <div class="stat-box"><div class="stat-box-label">KAST%</div><div class="stat-box-val mono">${p.avgKast.toFixed(1)}%</div></div>
-              <div class="stat-box"><div class="stat-box-label">Open / Trade</div><div class="stat-box-val mono">${p.sumOpen} / ${p.sumTrade}</div></div>
-              <div class="stat-box"><div class="stat-box-label">Clutch / MVP</div><div class="stat-box-val mono">${p.sumClutch} / ${p.sumMvp}</div></div>
-              <div class="stat-box"><div class="stat-box-label">3K / 4K / 5K</div><div class="stat-box-val mono">${p.sum3k} / ${p.sum4k} / ${p.sum5k}</div></div>
-            </div>
-          </div>
 
           <div class="panel">
             <div class="panel-header">Aim &amp; Mekanik</div>
