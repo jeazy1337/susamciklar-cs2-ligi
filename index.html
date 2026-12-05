@@ -1856,47 +1856,6 @@
           </div>
         </div>
 
-        <!-- Strengths / Weaknesses + Custom Roast Editor / Read-Only -->
-        <div class="grid-2">
-          <div class="panel">
-            <div class="panel-header">Otomatik Analiz (Güçlü &amp; Zayıf Yanlar)</div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:10px;">
-              <div>
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Güçlü Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${strHtml}</div>
-              </div>
-              <div style="border-top:1px solid var(--border); padding-top:8px;">
-                <div class="c-muted" style="font-size:11px; font-weight:700; margin-bottom:5px; text-transform:uppercase;">Zayıf Yanlar</div>
-                <div class="flex-row" style="gap:5px;">${weakHtml}</div>
-              </div>
-            </div>
-          </div>
-
-          <div class="panel">
-            <div class="panel-header">
-              <span>${isAdmin ? "Özel Lakap &amp; Tierlist Yorumu / Roast" : "Lakap &amp; Tierlist Yorumu"}</span>
-              ${isAdmin ? `<span class="c-muted" style="font-weight:400;">Tier List sekmesinde görünür</span>` : ""}
-            </div>
-            <div class="panel-body" style="display:flex; flex-direction:column; gap:8px;">
-              ${isAdmin ? `
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Lakap / Başlık</label>
-                  <input type="text" id="prof-title-input" value="${esc(p.title)}" placeholder="Örn: Sunucunun İmparatoru, 0 Bomba Rahibi..." style="width:100%;" />
-                </div>
-                <div>
-                  <label class="c-muted" style="display:block; font-size:11px; margin-bottom:3px;">Tierlist Yorumu / Roast</label>
-                  <textarea id="prof-roast-input" rows="3" placeholder="Oyuncu hakkında tierlist yorumu...">${esc(p.roast)}</textarea>
-                </div>
-                <div>
-                  <button class="btn btn-primary btn-sm" onclick="saveProfileMeta('${escJs(p.name)}')">Kaydet</button>
-                </div>
-              ` : `
-                ${p.title ? `<div class="c-amber" style="font-weight:700; font-size:13px;">${esc(p.title)}</div>` : ""}
-                <div style="color:#c2c8d4; font-size:12px; white-space:pre-wrap;">${p.roast ? esc(p.roast) : '<span class="c-muted">Henüz yorum eklenmemiş.</span>'}</div>
-              `}
-            </div>
-          </div>
-        </div>
 
         <!-- 3 Detailed Stat Blocks -->
         <div class="grid-3">
