@@ -113,8 +113,8 @@
     }
 
     /* Panels & Layout */
-    main {
-      padding: 14px 0 32px;
+    main.container {
+      padding: 14px 12px 32px;
     }
 
     .panel {
@@ -572,6 +572,7 @@
       </nav>
       <div class="flex-row" style="gap:8px;">
         <span id="admin-badge" class="brand-tag mono hidden" style="background-color:#b91c1c; color:#ffffff;">ADMIN</span>
+        <span id="stale-warning" class="c-neg hidden" style="font-size:11px; font-weight:600;"></span>
         <button id="btn-header-export" class="btn btn-sm btn-primary hidden">data.json İndir</button>
         <div class="header-meta mono" id="header-meta">0 Maç | 0 Oyuncu</div>
       </div>
@@ -969,7 +970,8 @@
       bannedMaps: new Set(),
       pendingMatch: null,
       expandedMatchId: null,
-      confirmDeleteId: null
+      confirmDeleteId: null,
+      liveStatus: isPreviewOrLocal ? "ok" : "loading"
     };
 
     // =========================================================================
@@ -1032,6 +1034,15 @@
       }
     }
 
+    // Canlı sitede olup bu tarayıcıda olmayan maçlar: bu haliyle yayınlanırsa silinirler
+    function updateStaleWarning(live) {
+      const local = new Set(state.matches.map(m => String(m.matchId)));
+      const missing = live.matches.filter(m => !local.has(String(m.matchId))).length;
+      const el = document.getElementById("stale-warning");
+      el.textContent = `Canlı sitedeki ${missing} maç bu tarayıcıda yok (Ayarlar > Canlı data.json'ı Çek)`;
+      el.classList.toggle("hidden", !missing);
+    }
+
     function applyRoleUI() {
       const settingsBtn = document.querySelector('#main-nav .tab-btn[data-tab="settings"]');
       const importBtn = document.querySelector('#main-nav .tab-btn[data-tab="import"]');
@@ -1045,6 +1056,7 @@
         document.getElementById("tab-settings").classList.add("hidden");
         if (importBtn) importBtn.textContent = "Maç Geçmişi";
         if (importerPanel) importerPanel.classList.add("hidden");
+        document.getElementById("mm-add-new-bar").classList.add("hidden");
         if (tierHint) tierHint.textContent = "Profil detayı için oyuncuya tıkla";
       } else {
         if (adminBadge) adminBadge.classList.remove("hidden");
@@ -1068,7 +1080,8 @@
     }
 
     function escJs(str) {
-      return String(str == null ? "" : str).replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+      // onclick="fn('...')" içinde kullanılır: önce JS, sonra HTML kaçışı
+      return esc(String(str == null ? "" : str).replace(/\\/g, "\\\\").replace(/'/g, "\\'").replace(/[\r\n]+/g, " "));
     }
 
     function clamp(v, lo, hi) {
@@ -1565,7 +1578,7 @@
       if (!computed.listByGameplay.length) {
         container.innerHTML = isAdmin
           ? `<div class="empty-state">Henüz maç eklenmedi. <strong>Maç Ekle (Scope.gg)</strong> sekmesinden ilk maçı JSON olarak yükleyin.</div>`
-          : `<div class="empty-state">Henüz kayıtlı maç bulunmuyor.</div>`;
+          : `<div class="empty-state">${ui.liveStatus === "loading" ? "Yükleniyor..." : ui.liveStatus === "error" ? "Lig verisi yüklenemedi. Sayfayı yenileyin." : "Henüz kayıtlı maç bulunmuyor."}</div>`;
         return;
       }
 
@@ -1731,6 +1744,8 @@
       const selBar = document.getElementById("profile-selector-bar");
       const detail = document.getElementById("profile-detail-container");
       const list = ui.profileSort === "elo" ? computed.listByElo : computed.listByGameplay;
+      document.getElementById("prof-sort-gameplay").classList.toggle("btn-primary", ui.profileSort === "gameplay");
+      document.getElementById("prof-sort-elo").classList.toggle("btn-primary", ui.profileSort === "elo");
 
       if (!list.length) {
         selBar.innerHTML = `<span class="c-muted" style="font-size:12px;">Henüz oyuncu yok.</span>`;
@@ -1986,6 +2001,10 @@
     // 6. 5v5 MATCHMAKER
     // =========================================================================
     function renderMatchmaker() {
+      // Silinen maç / yeni veri sonrası artık var olmayan oyuncuları seçimden düşür
+      ui.mmSelected = new Set([...ui.mmSelected].filter(n => computed.players[n]));
+      ui.mmRules = ui.mmRules.filter(r => computed.players[r.p1] && computed.players[r.p2]);
+
       const grid = document.getElementById("mm-player-grid");
       const list = ui.mmMode === "elo" ? computed.listByElo : computed.listByGameplay;
       document.getElementById("mm-count").textContent = ui.mmSelected.size;
@@ -2262,12 +2281,16 @@
       const arr = team === "A" ? ui.pendingMatch.teamA : ui.pendingMatch.teamB;
       if (arr[idx]) {
         const nextName = val.trim() || arr[idx].scopeName;
-        arr[idx].profileName = nextName;
+        const prevMeta = state.playerMeta[arr[idx].profileName];
         const meta = state.playerMeta[nextName];
+        arr[idx].profileName = nextName;
         if (meta && meta.faceitLevel) {
           arr[idx].faceitLevel = Number(meta.faceitLevel);
-          renderScopePreview();
+        } else if (prevMeta && Number(prevMeta.faceitLevel) === arr[idx].faceitLevel) {
+          arr[idx].faceitLevel = null; // önceki profilin seviyesi yeni isme taşınmasın
         }
+        ui.pendingMatch.label = document.getElementById("prev-match-label").value;
+        renderScopePreview();
       }
     }
 
@@ -2287,6 +2310,7 @@
         arr[idx].profileName = nextName;
         const meta = state.playerMeta[nextName];
         arr[idx].faceitLevel = (meta && meta.faceitLevel) ? Number(meta.faceitLevel) : null;
+        ui.pendingMatch.label = document.getElementById("prev-match-label").value;
         renderScopePreview();
       }
     }
@@ -2496,6 +2520,7 @@
 
       // Matchmaker controls
       document.getElementById("mm-add-new-btn").addEventListener("click", () => {
+        if (!isAdmin) return;
         const nameEl = document.getElementById("mm-new-name");
         const faceitEl = document.getElementById("mm-new-faceit");
         const name = nameEl.value.trim();
@@ -2571,7 +2596,12 @@
         try {
           ui.pendingMatch = parseScopeJson(raw);
           renderScopePreview();
-          showStatus("JSON başarıyla çözümlendi. Profilleri kontrol edip kaydedin.");
+          const lastTime = Math.max(0, ...state.matches.map(m => Number(m.matchTime) || 0));
+          if (Number(ui.pendingMatch.matchTime) < lastTime) {
+            showStatus("Dikkat: Bu maç kayıtlı son maçtan daha eski görünüyor. Elo, ekleme sırasına göre hesaplanır.", true);
+          } else {
+            showStatus("JSON başarıyla çözümlendi. Profilleri kontrol edip kaydedin.");
+          }
         } catch (err) {
           ui.pendingMatch = null;
           renderScopePreview();
@@ -2588,6 +2618,9 @@
       document.getElementById("btn-commit-scope").addEventListener("click", () => {
         if (!isAdmin || !ui.pendingMatch) return;
         const m = ui.pendingMatch;
+        const names = [...m.teamA, ...m.teamB].map(pl => pl.profileName);
+        const dup = names.find((n, i) => names.indexOf(n) !== i);
+        if (dup) return showStatus(`"${dup}" bu maçta iki kez görünüyor. Profil eşleştirmesini düzeltin.`, true);
         m.label = document.getElementById("prev-match-label").value.trim() || m.label;
 
         [...m.teamA, ...m.teamB].forEach(pl => {
@@ -2639,10 +2672,12 @@
       document.getElementById("btn-pull-live-json").addEventListener("click", async () => {
         const live = await fetchLiveDataJson();
         if (!live) return showStatus("./data.json bulunamadı veya yerel/önizleme modundasınız.", true);
+        if (state.matches.length > 0 && JSON.stringify(state) !== JSON.stringify(live) && !confirm("Bu tarayıcıdaki veriler (yayınlanmamış maç, lakap ve yorumlar dahil) canlı data.json ile değiştirilecek. Devam edilsin mi?")) return;
         applyImportedState(live);
         saveState();
         recomputeAll();
         renderAll();
+        updateStaleWarning(live);
         showStatus(`Canlı data.json çekildi (${state.matches.length} maç).`);
       });
 
@@ -2711,7 +2746,11 @@
     // Sync ./data.json asynchronously only on live http/https hosts (e.g. GitHub Pages)
     (async function syncLiveData() {
       const liveData = await fetchLiveDataJson();
-      if (!liveData) return;
+      ui.liveStatus = liveData || isPreviewOrLocal ? "ok" : "error";
+      if (!liveData) {
+        renderTierList();
+        return;
+      }
       if (!isAdmin) {
         applyImportedState(liveData);
         recomputeAll();
@@ -2721,6 +2760,8 @@
         saveState();
         recomputeAll();
         renderAll();
+      } else {
+        updateStaleWarning(liveData);
       }
     })();
   </script>
